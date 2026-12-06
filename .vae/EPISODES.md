@@ -79,3 +79,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-06T14:05:34Z s=c681ae8c FINDING tests/docs/browser.py:Latency step-up learn=test: 3 of 3 and later runs pass
 2026-12-06T16:16:00Z s=c681ae8c DONE fp=0f6e3fd34acb cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,README.md(+34)
 2026-12-06T16:16:00Z s=c681ae8c FINDING README.md learn=test: neutral_names.py and prose check pass on README; docs site behaviors are asserted by tests/docs/browser.py
+2026-12-06T17:50:05Z s=c681ae8c FAIL env.example
+2026-12-06T17:54:10Z s=c681ae8c DONE fp=16658f05a684 cov=76.0% paths=.github/workflows/pages.yml,ARCH.md,docs/coi.js,docs/index.html(+2)
+2026-12-06T17:54:10Z s=c681ae8c FINDING GitHub Pages: docs/lib missing learn=test: simulated clean checkout build; the deploy is checked on the live URL after push
+2026-12-06T17:54:10Z s=c681ae8c FINDING docs/coi.js learn=test: tests/docs/browser.py serves docs/ with COI=0 and asserts isolation, presets and playback
+2026-12-06T17:54:10Z s=c681ae8c FINDING docs/coi.js:7-8 learn=test: tests/docs/browser.py header-less pass backs the comment

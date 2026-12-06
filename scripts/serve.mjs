@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 // Serves the repository (the demo at /demo/) or, given a folder argument such as `docs`, that folder as a static
 // site root. Cross-origin isolation headers on every response let the threaded engine use SharedArrayBuffer.
 // VERIFIED: the parallel variant and the live ring need a cross-origin-isolated page (README, "Live rendering").
+// COI=0 leaves those headers out, as GitHub Pages serves the site, so tests can check docs/coi.js.
 const site = process.argv[2];
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)), site ?? ".");
 const types = {
@@ -22,9 +23,11 @@ const types = {
   ".woff2": "font/woff2",
 };
 const server = createServer(async (req, res) => {
-  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-  res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  if (process.env.COI !== "0") {
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+    res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  }
   res.setHeader("Cache-Control", "no-store");
   try {
     let path = decodeURIComponent(

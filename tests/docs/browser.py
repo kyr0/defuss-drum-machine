@@ -2,8 +2,8 @@
 """The docs site served statically (as `make start` does) in Chromium with a clocked fake microphone: panel build,
 step keys and pattern grid editing one pattern, a knob, the sound and pattern presets, live playback with the output meter,
 Start/Pause and Space, Record's dialog (Tap-to-program with calibration, MIDI input with lowest-key calibration), the
-Latency step-up, the WAV export, and the 1995 hat and cymbal recordings standing in for missing ROMs (live, from a pad,
-and in an export).
+Latency step-up, the WAV export, the 1995 hat and cymbal recordings standing in for missing ROMs (live, from a pad,
+and in an export), and the site served without isolation headers, as GitHub Pages serves it.
 
 Usage: python3 tests/docs/browser.py [output-dir]   (needs `make docs` first; writes docs.json, docs.png, docs.wav)"""
 from pathlib import Path
@@ -365,8 +365,28 @@ with tempfile.TemporaryDirectory() as tmp:
             assert phone["under"] and phone["above"] and phone["inside"], phone
             page.set_viewport_size(desktop)
             assert not errors, errors
+
+            # Served without COOP/COEP, as GitHub Pages serves it: docs/coi.js registers its service worker and
+            # reloads once, after which the page is cross-origin isolated, has every preset and plays.
+            plain = subprocess.Popen(["node", root / "scripts/serve.mjs", "docs"], cwd=root,
+                                     env={**os.environ, "PORT": "0", "COI": "0"}, stdout=subprocess.PIPE, text=True)
+            try:
+                pages = browser.new_page()
+                pages_errors = []
+                pages.on("pageerror", lambda e: pages_errors.append(str(e)))
+                pages.on("console", lambda m: m.type == "error" and pages_errors.append(m.text))
+                pages.goto(plain.stdout.readline().strip())
+                pages.wait_for_function("crossOriginIsolated && document.documentElement.hasAttribute('data-ready')")
+                assert pages.evaluate("[document.querySelectorAll('#dm-kit option').length, document.querySelectorAll('#dm-pat option').length]") == [kits, options]
+                pages.locator("#dm-start").click()
+                pages.wait_for_function("document.querySelector('#dm-lcd-step').textContent !== '--'")
+                assert not pages_errors, pages_errors
+                pages.close()
+            finally:
+                plain.terminate()
+                plain.wait(timeout=5)
             result = {"browser": browser.version, "variant": variant, "exportFrames": frames,
-                      "patterns": options, "kits": kits, "recordedHatsPeak": round(hats_peak, 3), "chainDelayMs": delay, "recordedSteps": recorded, "midiStep": midi_step, "docs": "pass"}
+                      "patterns": options, "kits": kits, "recordedHatsPeak": round(hats_peak, 3), "chainDelayMs": delay, "recordedSteps": recorded, "midiStep": midi_step, "withoutHeaders": "isolated by service worker", "docs": "pass"}
             if out:
                 out.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(out / "docs.png"), full_page=True)
