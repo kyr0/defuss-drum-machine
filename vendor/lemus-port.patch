@@ -1,0 +1,227 @@
+diff -ruN a/tr909/core/circuit.cpp b/tr909/core/circuit.cpp
+--- a/tr909/core/circuit.cpp
++++ b/tr909/core/circuit.cpp
+@@ -1,8 +1,10 @@
+ #include "circuit.h"
+ 
+-#if defined(__aarch64__) || defined(_M_ARM64)
++#if defined(__wasm_simd128__)
++#include <wasm_simd128.h>
++#elif defined(__aarch64__) || defined(_M_ARM64)
+ #include <arm_neon.h>
+-#else
++#elif !defined(__wasm__)
+ #include <emmintrin.h>
+ #endif
+ 
+@@ -229,7 +231,26 @@
+ 
+ // Two doubles at a time, and the fused multiply-add the compiler contracts a plain loop's a * x + s
+ // to where the machine has one: the vector loops below give each element the same arithmetic.
+-#if defined(__aarch64__) || defined(_M_ARM64)
++#if defined(__wasm_simd128__)
++// defuss: each lane is an independent matrix row. Keep both roundings of a*x+s.
++using Pair = v128_t;
++inline Pair pairLoad(const double *p) { return wasm_v128_load(p); }
++inline void pairStore(double *p, Pair v) { wasm_v128_store(p, v); }
++inline Pair pairDup(double x) { return wasm_f64x2_splat(x); }
++inline Pair pairMadd(Pair s, Pair a, Pair x) { return wasm_f64x2_add(s, wasm_f64x2_mul(a, x)); }
++inline Pair pairMsub(Pair s, Pair a, Pair x) { return wasm_f64x2_sub(s, wasm_f64x2_mul(a, x)); }
++inline double madd(double s, double a, double x) { return s + a * x; }
++inline double msub(double s, double a, double x) { return s - a * x; }
++#elif defined(__wasm__)
++struct Pair { double a, b; };
++inline Pair pairLoad(const double *p) { return {p[0], p[1]}; }
++inline void pairStore(double *p, Pair v) { p[0] = v.a; p[1] = v.b; }
++inline Pair pairDup(double x) { return {x, x}; }
++inline Pair pairMadd(Pair s, Pair a, Pair x) { return {s.a + a.a * x.a, s.b + a.b * x.b}; }
++inline Pair pairMsub(Pair s, Pair a, Pair x) { return {s.a - a.a * x.a, s.b - a.b * x.b}; }
++inline double madd(double s, double a, double x) { return s + a * x; }
++inline double msub(double s, double a, double x) { return s - a * x; }
++#elif defined(__aarch64__) || defined(_M_ARM64)
+ using Pair = float64x2_t;
+ [[gnu::always_inline]] inline Pair pairLoad(const double *p) { return vld1q_f64(p); }
+ [[gnu::always_inline]] inline void pairStore(double *p, Pair v) { vst1q_f64(p, v); }
+@@ -252,7 +273,14 @@
+ // The largest |x[k]| (x finite), two at a time.
+ [[gnu::always_inline]] inline double maxAbs(const double *x, int n)
+ {
+-#if defined(__aarch64__) || defined(_M_ARM64)
++#if defined(__wasm_simd128__)
++    v128_t m = wasm_f64x2_splat(0);
++    int k = 0;
++    for (; k + 2 <= n; k += 2)
++        m = wasm_f64x2_pmax(m, wasm_f64x2_abs(wasm_v128_load(x + k)));
++    double largest = std::max(wasm_f64x2_extract_lane(m, 0), wasm_f64x2_extract_lane(m, 1));
++    return k < n ? std::max(largest, std::abs(x[k])) : largest;
++#elif defined(__aarch64__) || defined(_M_ARM64)
+ 	float64x2_t m = vdupq_n_f64(0);
+ 	int k = 0;
+ 	for (; k + 2 <= n; k += 2)
+@@ -562,7 +590,20 @@
+ // Whether any of x[k] is outside [lo[k], hi[k]], or not under `big` in size (NaN included), two at a time.
+ [[gnu::always_inline]] inline bool anyOutside(const double *x, const double *lo, const double *hi, int n, double big)
+ {
+-#if defined(__aarch64__) || defined(_M_ARM64)
++#if defined(__wasm_simd128__)
++    const v128_t bound = wasm_f64x2_splat(big);
++    v128_t invalid = wasm_i64x2_splat(0);
++    int k = 0;
++    for (; k + 2 <= n; k += 2) {
++        const auto v = wasm_v128_load(x + k);
++        const auto outside = wasm_v128_or(wasm_f64x2_lt(v, wasm_v128_load(lo + k)),
++                                          wasm_f64x2_gt(v, wasm_v128_load(hi + k)));
++        const auto finiteBound = wasm_f64x2_lt(wasm_f64x2_abs(v), bound);
++        invalid = wasm_v128_or(invalid, wasm_v128_or(outside, wasm_v128_not(finiteBound)));
++    }
++    return wasm_v128_any_true(invalid)
++        || (k < n && (x[k] < lo[k] || x[k] > hi[k] || !(std::abs(x[k]) < big)));
++#elif defined(__aarch64__) || defined(_M_ARM64)
+ 	const float64x2_t b = vdupq_n_f64(big);
+ 	uint64x2_t bad = vdupq_n_u64(0);
+ 	int k = 0;
+diff -ruN a/tr909/core/cymbals.cpp b/tr909/core/cymbals.cpp
+--- a/tr909/core/cymbals.cpp
++++ b/tr909/core/cymbals.cpp
+@@ -6,9 +6,11 @@
+ #include <atomic>
+ #include <cmath>
+ #include <iterator>
++#if !defined(__wasm__)
+ #include <mutex>
+-#include <sstream>
+ #include <thread>
++#endif
++#include <sstream>
+ 
+ namespace tr909 {
+ 
+@@ -34,7 +36,9 @@
+ }
+ 
+ // The clock's timings at the TUNE positions, by netlist and parameters: timed once in a process.
++#if !defined(__wasm__)
+ std::mutex g_cacheLock;
++#endif
+ std::map<std::string, std::vector<Cymbal::Timing>> g_cache;
+ 
+ // The timing between TUNE positions i and i + 1, f of the way: a Catmull-Rom cubic through the
+@@ -166,7 +170,9 @@
+ 		key << "\n" << k << "=" << v;
+ 	std::vector<Timing> table;
+ 	{
++#if !defined(__wasm__)
+ 		std::lock_guard<std::mutex> lock(g_cacheLock);
++#endif
+ 		const auto it = g_cache.find(key.str());
+ 		if (it != g_cache.end())
+ 			table = it->second;
+@@ -181,6 +187,9 @@
+ 				if (!timeClock(netlist, params, double(k) / (kTunePoints - 1), kClockRate, table[size_t(k)]))
+ 					ok = false;
+ 		};
++#if defined(__wasm__)
++		work(); // One worker owns this Wasm instance and its clock cache.
++#else
+ 		const int threads = int(std::clamp(std::thread::hardware_concurrency(), 1u, 4u));
+ 		std::vector<std::thread> pool;
+ 		for (int k = 1; k < threads; ++k)
+@@ -188,9 +197,12 @@
+ 		work();
+ 		for (auto &th : pool)
+ 			th.join();
++#endif
+ 		if (!ok)
+ 			return false;
++#if !defined(__wasm__)
+ 		std::lock_guard<std::mutex> lock(g_cacheLock);
++#endif
+ 		g_cache[key.str()] = table;
+ 	}
+ 	m_table = table;
+diff -ruN a/tr909/core/oversampler.cpp b/tr909/core/oversampler.cpp
+--- a/tr909/core/oversampler.cpp
++++ b/tr909/core/oversampler.cpp
+@@ -1,5 +1,6 @@
+ #include "oversampler.h"
+ 
++#include <algorithm>
+ #include <cmath>
+ 
+ namespace tr909 {
+diff -ruN a/tr909/core/voiceboard.cpp b/tr909/core/voiceboard.cpp
+--- a/tr909/core/voiceboard.cpp
++++ b/tr909/core/voiceboard.cpp
+@@ -4,6 +4,9 @@
+ #include "hihat.h"
+ 
+ #include "tr909/netlists.h"
++#ifdef DEFUSS_PARALLEL
++#include "voice_jobs.h"
++#endif
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -815,6 +818,9 @@
+ 	// jack board. They share nothing else within a block: the latches' lines only change between
+ 	// render calls.
+ 	enum Job { JobToms, JobSD, JobBD, JobHH, JobCymbals, JobHC, JobRS, JobCount };
++#ifdef DEFUSS_PARALLEL
++    std::unique_ptr<VoiceJobs> jobs;
++#endif
+ 	std::array<int, kVoices> sNoiseOf{}; // each voice's copy of the noise (the toms': the tom noise's)
+ 	std::vector<double> noiseBuf;
+ 	std::vector<double> noiseSub; // the noise in kNoiseSub parts of each sample
+@@ -986,10 +992,16 @@
+ 				in.second = im.sNoiseOf[size_t(v)];
+ }
+ 
+-void VoiceBoard::prepare(double hostRate)
++void VoiceBoard::prepare(double hostRate, bool hostRateOnly)
+ {
+ 	m_hostRate = hostRate;
+-	m_factor = hostRate < 80000 ? 2 : 1;
++#ifdef DEFUSS_PARALLEL
++    if (!m_impl->jobs)
++        m_impl->jobs = std::make_unique<VoiceJobs>(m_impl.get(), [](void *p, int job) {
++            static_cast<Impl *>(p)->runJob(job);
++        });
++#endif
++	m_factor = !hostRateOnly && hostRate < 80000 ? 2 : 1;
+ 	if (const char *f = std::getenv("TR909_FACTOR")) // tools: force the oversampling
+ 		m_factor = std::max(1, std::atoi(f));
+ 	const int stages = m_factor >= 8 ? 3 : m_factor >= 4 ? 2 : m_factor >= 2 ? 1 : 0;
+@@ -1455,10 +1467,17 @@
+ 			im.runJob(job);
+ 			im.cost.job[job] += VoiceBoard::threadInstructions() - i0;
+ 		}
+-	} else {
+-		for (int job = 0; job < Impl::JobCount; ++job)
+-			im.runJob(job);
+-	}
++    }
++#ifdef DEFUSS_PARALLEL
++    else if (N >= 128 && std::count_if(im.units.begin(), im.units.end(),
++                                       [](const Unit &u) { return u.awake(); }) >= 2) {
++        im.jobs->render();
++    }
++#endif
++    else {
++        for (int job = 0; job < Impl::JobCount; ++job)
++            im.runJob(job);
++    }
+ 	for (const auto &u : im.units)
+ 		any = any || u.awake();
+ 	const uint64_t mix0 = kCosting ? VoiceBoard::threadInstructions() : 0;
+diff -ruN a/tr909/core/voiceboard.h b/tr909/core/voiceboard.h
+--- a/tr909/core/voiceboard.h
++++ b/tr909/core/voiceboard.h
+@@ -77,7 +77,7 @@
+ 	void setSampleRoms(const SampleRoms &roms); // copied
+ 	void setCalibration(const Calibration &c);
+ 	const Calibration &calibration() const { return m_cal; }
+-	void prepare(double hostRate);
++	void prepare(double hostRate, bool hostRateOnly = false);
+ 	void reset(); // every circuit at its operating point (a new instance: a 909 that is on)
+ 	// The 909 switched on, as its CPU comes out of reset: the latches cleared (every trigger low,
+ 	// every DAC at 0 V), the noise generator's start, the hi-hat's, crash's and ride's analog stages

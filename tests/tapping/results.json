@@ -1,0 +1,763 @@
+{
+  "runtime": "v24.22.3",
+  "platform": "linux",
+  "arch": "x64",
+  "scenes": 16,
+  "totals": {
+    "lowBand": {
+      "tp": 259,
+      "fp": 99,
+      "fn": 141,
+      "f1": 0.6834,
+      "medianAbsMs": 8.49,
+      "p95AbsMs": 17.1
+    },
+    "kurtosis": {
+      "tp": 387,
+      "fp": 16,
+      "fn": 13,
+      "f1": 0.9639,
+      "medianAbsMs": 4.92,
+      "p95AbsMs": 8.1
+    },
+    "roomOnly": {
+      "tp": 397,
+      "fp": 5,
+      "fn": 3,
+      "f1": 0.99,
+      "medianAbsMs": 0.41,
+      "p95AbsMs": 9.09,
+      "p95DecisionMs": 46.2
+    },
+    "calibrated": {
+      "tp": 397,
+      "fp": 3,
+      "fn": 3,
+      "f1": 0.9925,
+      "medianAbsMs": 0.41,
+      "p95AbsMs": 8.89,
+      "p95DecisionMs": 46
+    }
+  },
+  "groups": {
+    "563819-original": {
+      "lowBand": {
+        "tp": 100,
+        "fp": 12,
+        "fn": 0
+      },
+      "kurtosis": {
+        "tp": 100,
+        "fp": 1,
+        "fn": 0
+      },
+      "roomOnly": {
+        "tp": 100,
+        "fp": 0,
+        "fn": 0
+      },
+      "calibrated": {
+        "tp": 100,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    "563819-highpass": {
+      "lowBand": {
+        "tp": 99,
+        "fp": 13,
+        "fn": 1
+      },
+      "kurtosis": {
+        "tp": 94,
+        "fp": 11,
+        "fn": 6
+      },
+      "roomOnly": {
+        "tp": 98,
+        "fp": 2,
+        "fn": 2
+      },
+      "calibrated": {
+        "tp": 98,
+        "fp": 2,
+        "fn": 2
+      }
+    },
+    "180623-original": {
+      "lowBand": {
+        "tp": 60,
+        "fp": 54,
+        "fn": 40
+      },
+      "kurtosis": {
+        "tp": 100,
+        "fp": 0,
+        "fn": 0
+      },
+      "roomOnly": {
+        "tp": 99,
+        "fp": 3,
+        "fn": 1
+      },
+      "calibrated": {
+        "tp": 99,
+        "fp": 1,
+        "fn": 1
+      }
+    },
+    "180623-highpass": {
+      "lowBand": {
+        "tp": 0,
+        "fp": 20,
+        "fn": 100
+      },
+      "kurtosis": {
+        "tp": 93,
+        "fp": 4,
+        "fn": 7
+      },
+      "roomOnly": {
+        "tp": 100,
+        "fp": 0,
+        "fn": 0
+      },
+      "calibrated": {
+        "tp": 100,
+        "fp": 0,
+        "fn": 0
+      }
+    }
+  },
+  "transcriptions": [
+    {
+      "label": "563819-original",
+      "bpm": 74,
+      "freeState": "ambiguous",
+      "freeBpm": 148.1,
+      "freeCandidates": [
+        148.1,
+        74,
+        222.2,
+        194.6,
+        111.1
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 74.03780115738648,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-original",
+      "bpm": 103,
+      "freeState": "ambiguous",
+      "freeBpm": 206.4,
+      "freeCandidates": [
+        206.4,
+        103.1,
+        141.7,
+        168,
+        154.9
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 103.02528996705725,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-original",
+      "bpm": 127,
+      "freeState": "ambiguous",
+      "freeBpm": 127.1,
+      "freeCandidates": [
+        127.1,
+        159,
+        206.5,
+        79.6,
+        63.55,
+        95
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 127.01487940693514,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-original",
+      "bpm": 162,
+      "freeState": "ambiguous",
+      "freeBpm": 161.5,
+      "freeCandidates": [
+        161.5,
+        120.8,
+        202,
+        80.8,
+        109.2
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 161.64319278302324,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-highpass",
+      "bpm": 74,
+      "freeState": "ambiguous",
+      "freeBpm": 148,
+      "freeCandidates": [
+        148,
+        74,
+        221.8,
+        101.6,
+        175.5
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 73.95719310823898,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-highpass",
+      "bpm": 103,
+      "freeState": "ambiguous",
+      "freeBpm": 103,
+      "freeCandidates": [
+        103,
+        205.9,
+        141.3,
+        192.8,
+        51.5,
+        122.1
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 103.01142215580542,
+      "correctSteps": 20,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-highpass",
+      "bpm": 127,
+      "freeState": "ambiguous",
+      "freeBpm": 126.8,
+      "freeCandidates": [
+        126.8,
+        159.1,
+        63.3,
+        142.9,
+        223
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 127.02596953821067,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "563819-highpass",
+      "bpm": 162,
+      "freeState": "ambiguous",
+      "freeBpm": 162,
+      "freeCandidates": [
+        162,
+        121,
+        101.3,
+        222.8,
+        80.9
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 161.98083619061003,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-original",
+      "bpm": 74,
+      "freeState": "ambiguous",
+      "freeBpm": 147.9,
+      "freeCandidates": [
+        147.9,
+        74,
+        221.8,
+        101.7,
+        203.3
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 74.00909674518992,
+      "correctSteps": 20,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-original",
+      "bpm": 103,
+      "freeState": "ambiguous",
+      "freeBpm": 103,
+      "freeCandidates": [
+        103,
+        206,
+        141.4,
+        51.5,
+        154.3,
+        136.5
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 102.9730982334009,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-original",
+      "bpm": 127,
+      "freeState": "ambiguous",
+      "freeBpm": 127.3,
+      "freeCandidates": [
+        127.3,
+        174.9,
+        94.5,
+        63.6,
+        234.9
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 127.09582751827244,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-original",
+      "bpm": 162,
+      "freeState": "ambiguous",
+      "freeBpm": 162,
+      "freeCandidates": [
+        162,
+        101.9,
+        203,
+        223.1,
+        81
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 162.0850470412306,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-highpass",
+      "bpm": 74,
+      "freeState": "ambiguous",
+      "freeBpm": 148.1,
+      "freeCandidates": [
+        148.1,
+        74.1,
+        222.4,
+        197.1,
+        110.9
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 74.04195929900085,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-highpass",
+      "bpm": 103,
+      "freeState": "ambiguous",
+      "freeBpm": 103,
+      "freeCandidates": [
+        103,
+        206.2,
+        141.6,
+        51.5,
+        154.8,
+        136.4
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 103.03313316335317,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-highpass",
+      "bpm": 127,
+      "freeState": "ambiguous",
+      "freeBpm": 127.1,
+      "freeCandidates": [
+        127.1,
+        174.2,
+        213.3,
+        63.5,
+        190.7
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 126.90614547963524,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    },
+    {
+      "label": "180623-highpass",
+      "bpm": 162,
+      "freeState": "ambiguous",
+      "freeBpm": 161.9,
+      "freeCandidates": [
+        161.9,
+        101.3,
+        202,
+        220.9,
+        80.5
+      ],
+      "hits": 25,
+      "expected": 25,
+      "estimate": 161.94162708319226,
+      "correctSteps": 21,
+      "expectedSteps": 21
+    }
+  ],
+  "natural": {
+    "440172": {
+      "lowBand": {
+        "tp": 10,
+        "fp": 13,
+        "fn": 0
+      },
+      "kurtosis": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0
+      },
+      "roomOnly": {
+        "tp": 10,
+        "fp": 2,
+        "fn": 0
+      },
+      "calibrated": {
+        "tp": 9,
+        "fp": 2,
+        "fn": 1
+      }
+    },
+    "678902": {
+      "grouped": {
+        "model": {
+          "gapSeconds": 0.13515,
+          "spanSeconds": 0.2015,
+          "examples": 3
+        },
+        "perGesture": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 5
+      },
+      "lowBand": {
+        "perGesture": [
+          3,
+          2,
+          3,
+          3,
+          2
+        ],
+        "extrasOutside": 0
+      },
+      "kurtosis": {
+        "perGesture": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "extrasOutside": 0
+      },
+      "roomOnly": {
+        "perGesture": [
+          3,
+          2,
+          3,
+          3,
+          3
+        ],
+        "extrasOutside": 0
+      },
+      "calibrated": {
+        "perGesture": [
+          3,
+          2,
+          3,
+          3,
+          3
+        ],
+        "extrasOutside": 0
+      }
+    }
+  },
+  "holdoutTakes": [
+    {
+      "label": "563819-original",
+      "bpm": 88,
+      "positiveProfile": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 87.89454248682071,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      },
+      "withDistractors": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 87.89454248682071,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      }
+    },
+    {
+      "label": "563819-highpass",
+      "bpm": 138,
+      "positiveProfile": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 138.07346980929557,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      },
+      "withDistractors": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 138.07346980929557,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      }
+    },
+    {
+      "label": "180623-original",
+      "bpm": 88,
+      "positiveProfile": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 88.06475851270639,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      },
+      "withDistractors": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 88.06475851270639,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      }
+    },
+    {
+      "label": "180623-highpass",
+      "bpm": 138,
+      "positiveProfile": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 138.24720531881346,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      },
+      "withDistractors": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "estimatedBpm": 138.24720531881346,
+        "correctSteps": 12,
+        "expectedSteps": 12
+      }
+    }
+  ],
+  "nuisanceTests": [
+    {
+      "label": "563819-original",
+      "overlap": false,
+      "seconds": 8.614166666666666,
+      "before": 0,
+      "after": 0
+    },
+    {
+      "label": "563819-highpass",
+      "overlap": false,
+      "seconds": 8.614166666666666,
+      "before": 9,
+      "after": 7
+    },
+    {
+      "label": "180623-original",
+      "overlap": false,
+      "seconds": 8.614166666666666,
+      "before": 32,
+      "after": 10
+    },
+    {
+      "label": "180623-highpass",
+      "overlap": true,
+      "seconds": 8.614166666666666,
+      "before": 40,
+      "after": 40
+    }
+  ],
+  "tempo": {
+    "accepted": 16,
+    "maxBpmError": 0.35680721697676177,
+    "correctSteps": 334,
+    "expectedSteps": 336
+  },
+  "heldout": {
+    "expected": 4,
+    "lowBand": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    },
+    "kurtosis": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    },
+    "roomOnly": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    },
+    "calibrated": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "negatives": [
+    {
+      "label": "563819-original",
+      "source": "room",
+      "seconds": 37,
+      "lowBand": 7,
+      "kurtosis": 0,
+      "roomOnly": 0,
+      "calibrated": 0
+    },
+    {
+      "label": "563819-original",
+      "source": "keyboard",
+      "seconds": 13.614166666666666,
+      "lowBand": 85,
+      "kurtosis": 74,
+      "roomOnly": 127,
+      "calibrated": 0
+    },
+    {
+      "label": "563819-original",
+      "source": "hum",
+      "seconds": 10,
+      "lowBand": 2,
+      "kurtosis": 0,
+      "roomOnly": 1,
+      "calibrated": 0
+    },
+    {
+      "label": "563819-highpass",
+      "source": "room",
+      "seconds": 37,
+      "lowBand": 7,
+      "kurtosis": 0,
+      "roomOnly": 0,
+      "calibrated": 0
+    },
+    {
+      "label": "563819-highpass",
+      "source": "keyboard",
+      "seconds": 13.614166666666666,
+      "lowBand": 85,
+      "kurtosis": 74,
+      "roomOnly": 127,
+      "calibrated": 17
+    },
+    {
+      "label": "563819-highpass",
+      "source": "hum",
+      "seconds": 10,
+      "lowBand": 2,
+      "kurtosis": 0,
+      "roomOnly": 1,
+      "calibrated": 0
+    },
+    {
+      "label": "180623-original",
+      "source": "room",
+      "seconds": 37,
+      "lowBand": 7,
+      "kurtosis": 0,
+      "roomOnly": 0,
+      "calibrated": 0
+    },
+    {
+      "label": "180623-original",
+      "source": "keyboard",
+      "seconds": 13.614166666666666,
+      "lowBand": 85,
+      "kurtosis": 74,
+      "roomOnly": 127,
+      "calibrated": 51
+    },
+    {
+      "label": "180623-original",
+      "source": "hum",
+      "seconds": 10,
+      "lowBand": 2,
+      "kurtosis": 0,
+      "roomOnly": 1,
+      "calibrated": 0
+    },
+    {
+      "label": "180623-highpass",
+      "source": "room",
+      "seconds": 37,
+      "lowBand": 7,
+      "kurtosis": 0,
+      "roomOnly": 0,
+      "calibrated": 0
+    },
+    {
+      "label": "180623-highpass",
+      "source": "keyboard",
+      "seconds": 13.614166666666666,
+      "lowBand": 85,
+      "kurtosis": 74,
+      "roomOnly": 127,
+      "calibrated": 63
+    },
+    {
+      "label": "180623-highpass",
+      "source": "hum",
+      "seconds": 10,
+      "lowBand": 2,
+      "kurtosis": 0,
+      "roomOnly": 1,
+      "calibrated": 0
+    }
+  ],
+  "performance": {
+    "analysedSeconds": 153.83316666666664,
+    "wallMs": 563.1289840000011,
+    "speed": 273.1757217928359
+  }
+}

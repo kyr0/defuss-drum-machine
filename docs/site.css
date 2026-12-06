@@ -1,0 +1,300 @@
+/* A 909-style hardware panel in three colours: a grey chassis (silver voice plate over a dark deck), orange for
+   everything you press or turn, green for every LED and the display. Unlayered on purpose: these rules override
+   defuss-shadcn's `@layer components` styles without fighting their specificity. */
+:root.dark {
+  color-scheme: dark;
+  --dm-plate-hi: oklch(0.84 0.005 250);
+  --dm-plate-lo: oklch(0.74 0.006 250);
+  --dm-plate-ink: oklch(0.25 0.01 250);
+  --dm-plate-line: oklch(0.25 0.01 250 / 0.22);
+  --dm-deck: oklch(0.27 0.005 250);
+  --dm-deck-lo: oklch(0.21 0.005 250);
+  --dm-key-grey: oklch(0.8 0.004 250);
+  --dm-orange: oklch(0.72 0.18 50);
+  --dm-orange-lo: oklch(0.6 0.17 44);
+  --dm-green: oklch(0.87 0.23 142);
+  --dm-green-off: oklch(0.36 0.05 142);
+  --dm-lcd: oklch(0.2 0.035 150);
+
+  --background: oklch(0.17 0.004 250);
+  --foreground: oklch(0.95 0.004 250);
+  --card: oklch(0.225 0.005 250);
+  --card-foreground: oklch(0.95 0.004 250);
+  --popover: oklch(0.25 0.005 250);
+  --popover-foreground: oklch(0.95 0.004 250);
+  --muted: oklch(0.3 0.005 250);
+  --muted-foreground: oklch(0.74 0.008 250);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --primary: var(--dm-orange);
+  --primary-foreground: oklch(0.2 0.03 50);
+  --secondary: oklch(0.33 0.005 250);
+  --secondary-foreground: oklch(0.95 0.004 250);
+  --accent: oklch(0.34 0.008 250);
+  --accent-foreground: oklch(0.97 0.004 250);
+  --ring: var(--dm-orange);
+  --chart-1: var(--dm-green);
+  --chart-2: var(--dm-orange);
+  --radius: 0.5rem;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --dm-font-display: "Bricolage Grotesque Variable", var(--font-sans);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.32 0.03 50 / 0.35), transparent 70%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+/* The icon sprite stays in the layout tree at zero size: core CSS gives every svg display:block, which beats `hidden`. */
+.dm-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dm-page { max-width: 1260px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+
+/* ---- intro ---- */
+.dm-intro { max-width: 46rem; margin-bottom: 2rem; }
+.dm-eyebrow { margin: 0 0 0.5rem; font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-orange); }
+.dm-intro h1 { margin: 0 0 0.75rem; font-family: var(--dm-font-display); font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.02; letter-spacing: -0.02em; }
+.dm-intro h1 em { font-style: normal; color: var(--dm-green); }
+.dm-lede { margin: 0; color: var(--muted-foreground); font-size: 1.05rem; line-height: 1.55; }
+
+/* ---- the machine ---- */
+.dm-machine {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.25) inset, 0 30px 60px -20px oklch(0 0 0 / 0.7), 0 0 0 1px oklch(0 0 0 / 0.6);
+}
+.dm-plate {
+  --foreground: var(--dm-plate-ink);
+  --muted-foreground: oklch(0.36 0.01 250);
+  --border: oklch(0.2 0.01 250 / 0.35);
+  --card: oklch(0.3 0.005 250);
+  --secondary: oklch(0.38 0.005 250);
+  color: var(--dm-plate-ink);
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.035) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--dm-plate-hi), var(--dm-plate-lo));
+  padding: 0.9rem 1.1rem 0;
+}
+.dm-badge-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem 1rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--dm-orange); }
+.dm-model { justify-self: end; }
+/* Sound preset chooser: a small dark display between two plate keys, centred in the header. */
+.dm-kitsel { display: flex; align-items: center; gap: 0.3rem; }
+.dm-plate .dm-kit { min-width: 17rem; height: 1.9rem; border-radius: 4px; border: 1px solid oklch(0 0 0 / 0.7); background-color: var(--dm-lcd); color: var(--dm-green); font-family: var(--font-mono); font-size: 0.78rem; box-shadow: inset 0 1px 4px oklch(0 0 0 / 0.6); }
+.dm-plate .dm-kit option, .dm-plate .dm-kit optgroup { background: oklch(0.22 0.005 250); color: oklch(0.95 0 0); }
+.dm-plate-key { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 4px; cursor: pointer; color: var(--dm-plate-ink); background: linear-gradient(180deg, oklch(0.9 0.004 250), oklch(0.78 0.005 250)); box-shadow: 0 2px 0 oklch(0.55 0.005 250), 0 3px 5px oklch(0 0 0 / 0.2); }
+.dm-plate-key:active { translate: 0 2px; box-shadow: 0 0 0 oklch(0.55 0.005 250); }
+.dm-plate-key:focus-visible { outline: 2px solid var(--dm-orange); outline-offset: 2px; }
+.dm-wordmark { font-family: var(--dm-font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+.dm-wordmark b { margin-left: 0.4rem; font-weight: 500; color: var(--dm-orange-lo); }
+.dm-model { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.38 0.01 250); }
+
+.dm-voices { display: flex; overflow-x: auto; scrollbar-width: thin; }
+.dm-voice { flex: 1 1 auto; min-width: max-content; display: grid; grid-template-rows: 1fr auto; border-right: 1px solid var(--dm-plate-line); padding: 0.75rem 0.4rem 0; }
+.dm-voice:last-child { border-right: 0; }
+/* Two knobs per row: four-knob voices stand as a 2 x 2 block, so all ten voices fit the plate side by side. */
+.dm-voice-knobs { display: grid; grid-template-columns: repeat(2, auto); align-content: start; justify-content: center; gap: 0.5rem 0.3rem; }
+.dm-voice-knobs:has(> .knob:only-child) { grid-template-columns: auto; }
+.dm-voice-foot { display: grid; justify-items: center; gap: 0.35rem; margin-top: 0.6rem; padding: 0.45rem 0 0.6rem; border-top: 1px solid var(--dm-plate-line); }
+.dm-voice-name { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap; }
+.dm-pads { display: flex; gap: 0.3rem; }
+.dm-pad {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.5rem; border: 0; border-radius: 4px; cursor: pointer;
+  font: 600 0.66rem/1 var(--font-mono); color: oklch(0.95 0.01 60);
+  background: linear-gradient(180deg, var(--dm-orange), var(--dm-orange-lo));
+  box-shadow: 0 2px 0 oklch(0.42 0.12 40), 0 3px 6px oklch(0 0 0 / 0.25);
+}
+.dm-pad:active:not(:disabled) { translate: 0 2px; box-shadow: 0 0 0 oklch(0.42 0.12 40); }
+.dm-pad:disabled { cursor: not-allowed; filter: grayscale(1) opacity(0.55); }
+.dm-pad:focus-visible { outline: 2px solid var(--dm-plate-ink); outline-offset: 2px; }
+
+/* Plate knobs: dark caps, orange value arc, white pointer, values in small mono. */
+.dm-plate .knob { --knob-color: var(--dm-orange-lo); --knob-track-color: oklch(0.25 0.01 250 / 0.28); font-size: 0.62rem; }
+.dm-plate .knob-face { border-color: oklch(0.1 0 0 / 0.6); background: radial-gradient(circle at 35% 30%, oklch(0.42 0.004 250), oklch(0.2 0.004 250) 70%); box-shadow: 0 2px 4px oklch(0 0 0 / 0.35); }
+.dm-plate .knob-pointer::before { background-color: oklch(0.96 0 0); }
+.dm-plate .knob-label { color: var(--dm-plate-ink); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.58rem; }
+.dm-plate .knob-value { color: oklch(0.4 0.01 250); font-size: 0.6rem; }
+
+/* ---- deck ---- */
+.dm-deck {
+  display: grid;
+  /* The transport column is fixed (two 8.5rem button columns): as `auto` it grew to the pattern select's longest option. */
+  grid-template-columns: auto minmax(0, 1fr) 17.5rem;
+  grid-template-areas: "master display transport" "select select select" "keys keys keys";
+  gap: 1rem 1.25rem;
+  padding: 1.1rem 1.1rem 1.4rem;
+  background: linear-gradient(180deg, var(--dm-deck), var(--dm-deck-lo));
+  border-top: 1px solid oklch(0 0 0 / 0.6);
+}
+.dm-master { grid-area: master; display: flex; align-items: center; gap: 1rem; }
+.dm-deck .knob { --knob-color: var(--dm-orange); --knob-track-color: oklch(1 0 0 / 0.12); }
+.dm-deck .knob-face { background: radial-gradient(circle at 35% 30%, oklch(0.4 0.004 250), oklch(0.16 0.004 250) 70%); border-color: oklch(0 0 0 / 0.7); }
+.dm-deck .knob-label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.62rem; font-weight: 600; }
+.dm-vu { --tacho-color: var(--dm-green); --tacho-optimum: var(--dm-green); --tacho-suboptimum: var(--dm-orange); --tacho-size: 8.5rem; }
+.dm-vu .tacho-label { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.dm-display { grid-area: display; align-self: center; min-width: 0; }
+.dm-lcd {
+  display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.25rem 1.5rem;
+  padding: 0.7rem 1rem; border-radius: 6px;
+  background: linear-gradient(180deg, oklch(0.17 0.03 150), var(--dm-lcd));
+  box-shadow: inset 0 2px 8px oklch(0 0 0 / 0.65), 0 0 0 1px oklch(0 0 0 / 0.7), 0 1px 0 oklch(1 0 0 / 0.08);
+  font-family: var(--font-mono); color: var(--dm-green); text-shadow: 0 0 8px oklch(0.87 0.23 142 / 0.45);
+}
+.dm-lcd-cell { display: grid; min-width: 0; }
+.dm-lcd-cell small { font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+.dm-lcd-cell b { font-size: 1.55rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-lcd-wide b { font-size: 1.15rem; line-height: 1.6; }
+.dm-lcd-line { margin: 0.45rem 0 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted-foreground); }
+
+/* A grid, not a flex row: the buttons share equal columns and the delay readout gets its own row, so the transport keeps
+   a fixed width and the LCD beside it keeps its room; below 960 px the buttons flow into as many columns as fit. */
+.dm-transport { grid-area: transport; display: grid; grid-template-columns: repeat(2, minmax(8.5rem, 1fr)); gap: 0.5rem; align-content: center; min-width: 0; }
+.dm-transport > .btn { width: 100%; min-width: 0; justify-content: center; }
+/* The pattern chooser: a full row under the buttons, the select taking whatever the two carets leave. */
+.dm-patsel { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.35rem; }
+.dm-patsel .select { width: 100%; min-width: 0; font-family: var(--font-mono); font-size: 0.8rem; }
+/* Record's source dialog: native <dialog> (focus trap, Esc, backdrop), dressed as one of the page's cards. */
+.dm-dialog { padding: 0; border: 0; background: transparent; color: inherit; width: min(30rem, calc(100vw - 2rem)); }
+.dm-dialog::backdrop { background: oklch(0 0 0 / 0.6); }
+.dm-dialog .card { position: relative; }
+.dm-dialog .card-title { display: flex; align-items: center; gap: 0.5rem; padding-right: 2rem; }
+.dm-dialog-close { position: absolute; top: 0.6rem; right: 0.6rem; }
+.dm-rec-view { display: grid; gap: 0.85rem; }
+.dm-rec-view[hidden] { display: none; }
+#tap-status, #midi-status { font-family: var(--font-mono); font-size: 0.78rem; color: var(--dm-green); }
+/* The MIDI mapping as a keyboard: one white key per instrument, its name written up the key; black keys sit on the
+   boundary between their two white neighbours (--at counts white keys from the left). */
+.dm-piano { --keys: 11; position: relative; display: grid; grid-template-columns: repeat(var(--keys), minmax(0, 1fr)); height: 10rem; }
+.dm-piano:empty { display: none; }
+.dm-wkey { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3rem; padding-bottom: 0.4rem; color: var(--dm-plate-ink); background: linear-gradient(180deg, oklch(0.96 0.003 250), oklch(0.84 0.004 250)); border: 1px solid oklch(0 0 0 / 0.55); border-radius: 0 0 5px 5px; }
+.dm-wkey b { writing-mode: vertical-rl; rotate: 180deg; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.dm-wkey small { font: 0.55rem var(--font-mono); opacity: 0.65; }
+.dm-bkey { position: absolute; top: 0; height: 56%; width: calc(100% / var(--keys) * 0.6); left: calc(100% / var(--keys) * (var(--at) - 0.3)); background: linear-gradient(180deg, oklch(0.32 0.004 250), oklch(0.14 0.004 250)); border-radius: 0 0 3px 3px; box-shadow: 0 2px 3px oklch(0 0 0 / 0.5); }
+.dm-wkey[data-on], .dm-bkey[data-on] { background: var(--dm-orange); color: var(--primary-foreground); }
+.dm-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.dm-sources li { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: 0.75rem; }
+.dm-sources .btn { justify-content: flex-start; }
+.dm-sources output { font-size: 0.82rem; color: var(--muted-foreground); }
+.dm-end { justify-content: flex-end; }
+/* The computer keyboard as three staggered rows; the middle row's keys are the instruments. */
+.dm-keyboard { display: grid; gap: 0.3rem; font-family: var(--font-mono); }
+.dm-krow { display: flex; gap: 0.3rem; }
+.dm-krow:nth-child(2) { padding-left: 0.9rem; }
+.dm-krow:nth-child(3) { padding-left: 0.3rem; }
+.dm-kcap { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.3rem 0.1rem; border-radius: 5px; background: oklch(1 0 0 / 0.05); border: 1px solid oklch(1 0 0 / 0.08); color: var(--muted-foreground); font-size: 0.78rem; }
+.dm-kcap[data-row] { background: linear-gradient(180deg, oklch(0.96 0.003 250), oklch(0.84 0.004 250)); color: var(--dm-plate-ink); font-weight: 700; }
+.dm-kcap small { font-size: 0.55rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.dm-kcap[data-on] { background: var(--dm-orange); color: var(--primary-foreground); }
+.dm-rec[aria-pressed="true"] .dm-led { background: oklch(0.63 0.22 25); box-shadow: 0 0 8px oklch(0.63 0.22 25); }
+.dm-start { background: var(--dm-orange); color: var(--primary-foreground); font-weight: 700; }
+.dm-start:hover:not(:disabled) { background: oklch(0.76 0.18 52); }
+.dm-start[data-running] .dm-led { background: var(--dm-green); box-shadow: 0 0 8px var(--dm-green); }
+
+.dm-section-label { display: block; margin-bottom: 0.4rem; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); }
+.dm-select-wrap { grid-area: select; min-width: 0; }
+.dm-keys-wrap { grid-area: keys; min-width: 0; }
+
+/* LEDs: dark green off, bright green on, a short green flash when a voice fires. */
+.dm-led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--dm-green-off); box-shadow: inset 0 1px 1px oklch(0 0 0 / 0.5); }
+@keyframes dm-flash { from { background: var(--dm-green); box-shadow: 0 0 10px var(--dm-green); } }
+.dm-led.dm-flash { animation: dm-flash 0.18s ease-out; }
+
+.dm-inst { display: grid; grid-template-columns: repeat(11, minmax(3.6rem, 1fr)); gap: 0.35rem; width: 100%; overflow-x: auto; }
+.dm-inst > .dm-inst-key {
+  display: grid; justify-items: center; gap: 0.2rem; height: auto; min-width: 0; padding: 0.45rem 0.25rem 0.4rem;
+  border: 1px solid oklch(0 0 0 / 0.6); border-radius: 6px !important; margin: 0 !important;
+  background: linear-gradient(180deg, oklch(0.36 0.005 250), oklch(0.3 0.005 250)); color: var(--foreground);
+  box-shadow: 0 2px 0 oklch(0 0 0 / 0.55);
+}
+.dm-inst-key b { font-family: var(--font-mono); font-size: 0.85rem; }
+.dm-inst-key small { font-size: 0.58rem; color: var(--muted-foreground); white-space: nowrap; }
+.dm-inst > .dm-inst-key:hover { background: linear-gradient(180deg, oklch(0.4 0.005 250), oklch(0.33 0.005 250)); }
+.dm-inst > .dm-inst-key[aria-pressed="true"] { border-color: var(--dm-orange); box-shadow: 0 0 0 1px var(--dm-orange), 0 2px 0 oklch(0 0 0 / 0.55); }
+.dm-inst-key[aria-pressed="true"] > .dm-led { background: var(--dm-green); box-shadow: 0 0 8px var(--dm-green); }
+/* Rows the 1995 recordings play (no ROM loaded) carry a small orange "rec" mark. */
+.dm-inst-key[data-recorded] b::after { content: "rec"; margin-left: 2px; font-size: 0.5rem; vertical-align: super; color: var(--dm-orange); }
+
+/* Step keys: four groups of four, orange and grey caps, the LED above lights green when the step is set and
+   orange while the playhead is on it. */
+.dm-keys { display: grid; grid-template-columns: repeat(16, minmax(2.6rem, 1fr)); gap: 0.35rem; width: 100%; overflow-x: auto; }
+.dm-keys > .dm-key {
+  display: grid; justify-items: center; gap: 0.35rem; height: auto; min-width: 0; padding: 0.3rem 0 0.2rem;
+  border: 0 !important; border-radius: 0 !important; margin: 0 !important; background: none !important; color: var(--muted-foreground);
+}
+.dm-key[data-quarter="1"], .dm-key[data-quarter="3"] { --cap: var(--dm-key-grey); --cap-lo: oklch(0.68 0.004 250); --cap-edge: oklch(0.5 0.004 250); }
+.dm-key[data-quarter="0"], .dm-key[data-quarter="2"] { --cap: var(--dm-orange); --cap-lo: var(--dm-orange-lo); --cap-edge: oklch(0.45 0.12 40); }
+.dm-key-cap { width: 100%; max-width: 3.4rem; height: 2.7rem; border-radius: 5px; background: linear-gradient(180deg, var(--cap), var(--cap-lo)); box-shadow: 0 3px 0 var(--cap-edge), 0 5px 8px oklch(0 0 0 / 0.4); transition: translate 0.05s; }
+.dm-key:active .dm-key-cap { translate: 0 2px; box-shadow: 0 1px 0 var(--cap-edge), 0 2px 4px oklch(0 0 0 / 0.4); }
+.dm-key-n { font-family: var(--font-mono); font-size: 0.66rem; }
+.dm-key[aria-pressed="true"] > .dm-led { background: var(--dm-green); box-shadow: 0 0 8px var(--dm-green); }
+.dm-key[data-now] > .dm-led { background: var(--dm-orange); box-shadow: 0 0 10px var(--dm-orange); }
+.dm-key[data-now] .dm-key-n { color: var(--dm-orange); }
+.dm-key:focus-visible { outline: none; }
+.dm-key:focus-visible .dm-key-cap { outline: 2px solid var(--foreground); outline-offset: 2px; }
+
+/* ---- cards ---- */
+.dm-cards { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.25rem; margin-top: 1.5rem; align-items: start; }
+.dm-card { background: var(--card); }
+.dm-card .card-title { display: flex; align-items: center; gap: 0.5rem; font-family: var(--dm-font-display); }
+.dm-card .card-title .i { color: var(--dm-orange); }
+.dm-pattern, .dm-sound { grid-column: 1 / -1; }
+
+.dm-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.75rem; align-items: center; overflow-x: auto; }
+.dm-grid-head { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; font: 0.6rem var(--font-mono); color: var(--muted-foreground); text-align: center; }
+.dm-grid-head .dm-beat { color: var(--dm-orange); }
+.dm-grid-name { font-size: 0.75rem; color: var(--muted-foreground); white-space: nowrap; }
+.dm-grid-row { display: grid; grid-template-columns: repeat(16, minmax(1.4rem, 1fr)); gap: 2px; }
+.dm-grid-row > .dm-cell { height: 1.4rem; min-width: 0; padding: 0; border-radius: 3px !important; margin: 0 !important; background: oklch(1 0 0 / 0.06); border: 0; }
+.dm-grid-row > .dm-cell:nth-child(8n + 1), .dm-grid-row > .dm-cell:nth-child(8n + 2), .dm-grid-row > .dm-cell:nth-child(8n + 3), .dm-grid-row > .dm-cell:nth-child(8n + 4) { background: oklch(1 0 0 / 0.1); }
+.dm-grid-row > .dm-cell:hover { background: oklch(1 0 0 / 0.2); }
+.dm-grid-row > .dm-cell[aria-pressed="true"] { background: var(--dm-green); box-shadow: 0 0 6px oklch(0.87 0.23 142 / 0.5); }
+.dm-grid-row > .dm-cell[data-now] { outline: 1px solid var(--dm-orange); outline-offset: -1px; }
+
+.dm-sound-body { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.25rem; }
+.dm-flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.dm-stage { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.75rem; align-items: start; }
+.dm-stage-n { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: oklch(0.72 0.18 50 / 0.15); color: var(--dm-orange); font: 600 0.8rem var(--font-mono); }
+.dm-stage-body { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1rem; }
+.dm-field { display: grid; gap: 0.3rem; }
+.dm-field-row { display: flex; align-items: center; gap: 0.5rem; align-self: center; }
+.dm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.dm-tapled { width: 10px; height: 10px; }
+.dm-rec .i { fill: currentColor; stroke: none; color: oklch(0.65 0.22 28); }
+.badge[data-variant="default"]#tap-cal { background: var(--dm-green); color: oklch(0.2 0.05 145); }
+.switch:checked { background: var(--dm-green); }
+.dm-status { margin: 0; min-height: 1.4em; font-size: 0.85rem; color: var(--muted-foreground); }
+.dm-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label.btn:has(+ .dm-file:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.dm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 0.8rem; line-height: 1.6; }
+.dm-footer code { font-family: var(--font-mono); font-size: 0.75rem; }
+
+@media (max-width: 960px) {
+  .dm-deck { grid-template-columns: minmax(0, 1fr); grid-template-areas: "display" "master" "transport" "select" "keys"; }
+  .dm-transport { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+  .dm-cards { grid-template-columns: 1fr; }
+}
+/* Sixteen keys of at least 2.6rem need about 830 px; below that they go to two rows of eight instead of scrolling. */
+@media (max-width: 840px) {
+  .dm-keys { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 0.75rem; }
+}
+@media (max-width: 640px) {
+  .dm-badge-row { grid-template-columns: 1fr auto; }
+  .dm-kitsel { grid-row: 2; grid-column: 1 / -1; justify-self: center; }
+  .dm-plate .dm-kit { min-width: 0; width: 14rem; }
+  .dm-inst { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dm-inst-key small { display: none; }
+  .dm-lcd { grid-template-columns: repeat(3, auto); }
+  .dm-lcd-wide { grid-column: 1 / -1; } /* the instrument name gets a full LCD row instead of an ellipsis */
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-led.dm-flash { animation: none; }
+  .dm-key-cap { transition: none; }
+}

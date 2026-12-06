@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>defuss DM-909</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">defuss<span>/</span>audio</div>
+        <div class="engine" id="engine">Audio off</div>
+      </header>
+      <h1>Drum Machine<span class="model">DM-909</span></h1>
+      <section class="transport" aria-label="Transport">
+        <button class="primary" id="play">Play pattern</button
+        ><button id="stop" disabled>Stop</button>
+        <label
+          >Tempo
+          <span
+            ><input
+              id="tempo"
+              type="number"
+              min="40"
+              max="240"
+              step="0.01"
+              value="128"
+            />
+            BPM</span
+          ></label
+        >
+        <label
+          >Live circuit rate
+          <select id="quality">
+            <option value="reference">Reference</option>
+            <option value="1x">1×</option>
+          </select></label
+        >
+        <button id="export" class="export">Export WAV ↓</button>
+      </section>
+      <div class="seq-title">
+        <h2>Step sequencer</h2>
+        <span>16 steps · 4/4</span>
+      </div>
+      <div class="scroll">
+        <div id="grid" role="group" aria-label="Pattern editor"></div>
+      </div>
+      <div class="note">
+        Click an instrument to play it. Click a step to edit the pattern.
+      </div>
+      <section class="tap-panel" aria-labelledby="tap-heading">
+        <h2 id="tap-heading">Tap a kick pattern</h2>
+        <div class="tap-controls">
+          <label
+            >Microphone
+            <select id="tap-device">
+              <option value="">System default</option>
+            </select></label
+          >
+          <label
+            >Surface <input id="tap-surface" value="Desk" maxlength="50"
+          /></label>
+          <button id="tap-connect">Enable microphone</button
+          ><button id="tap-example">Try recorded example</button
+          ><button id="tap-off" disabled>Disconnect</button>
+        </div>
+        <div class="tap-controls">
+          <button id="tap-room" disabled>Measure room · 2.4 s</button>
+          <button id="tap-learn" disabled>Learn eight taps</button
+          ><button id="tap-noise" disabled>Learn unwanted impacts</button
+          ><button id="tap-forget" disabled>Forget calibration</button>
+        </div>
+        <details id="tap-profile">
+          <summary>Microphone calibration</summary>
+          <div id="tap-bands">
+            Measure the room, then tap once per cue at soft, normal and firm
+            levels.
+          </div>
+        </details>
+        <div class="tap-controls">
+          <label
+            >Tempo and bar start
+            <select id="tap-mode">
+              <option value="count">Four quarter-note count-in</option>
+              <option value="free">Infer from kick pattern</option>
+            </select></label
+          >
+          <label id="tap-gesture-label" hidden
+            >Interpretation
+            <select id="tap-gesture">
+              <option value="contacts">One kick per contact</option>
+              <option value="roll">One kick per trained roll</option>
+            </select></label
+          >
+          <button id="tap-record" disabled>Record taps</button
+          ><button id="tap-finish" disabled>Finish take</button>
+          <label class="file"
+            >Analyze audio file<input
+              id="tap-file"
+              type="file"
+              accept="audio/*,.wav"
+              disabled
+          /></label>
+        </div>
+        <p id="tap-instruction">
+          Tap four even beats, then play the kick rhythm. The next beat after
+          the count-in starts bar one.
+        </p>
+        <audio
+          id="tap-listen"
+          hidden
+          controls
+          preload="none"
+          aria-label="Recorded tap example"
+        ></audio>
+        <p role="status" id="tap-status">Microphone off.</p>
+        <div class="tap-controls" id="tap-review" hidden>
+          <label
+            >Tempo interpretation
+            <select id="tap-candidates"></select
+          ></label>
+          <label
+            >Bar one starts on
+            <select id="tap-anchor"></select></label
+          ><button id="tap-confirm">Confirm grid</button>
+        </div>
+        <div class="tap-controls">
+          <label
+            >Bar
+            <select id="tap-bar" disabled>
+              <option>1</option>
+            </select></label
+          >
+          <button id="tap-apply" disabled>Use bar on kick row</button
+          ><button id="tap-save" disabled>Save take JSON</button>
+        </div>
+      </section>
+      <section class="roms">
+        <div>
+          <h2>Local ROMs</h2>
+          <p id="rom-status">
+            Analog voices ready. Load the hi-hat, crash and ride ROMs to enable
+            the cymbals.
+          </p>
+        </div>
+        <label class="file"
+          >Load ROMs or ZIP<input id="roms" type="file" multiple
+        /></label>
+      </section>
+      <output id="message" aria-live="polite"></output>
+      <footer>
+        <span>defuss-drum-machine 0.2.0</span
+        ><a href="../README.md">Engine documentation ↗</a>
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
