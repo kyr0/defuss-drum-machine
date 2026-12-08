@@ -24,6 +24,7 @@ export type Command = Base & ({
     op: "train" | "distractors";
     count: number;
     seconds: number;
+    wait?: boolean;
 } | {
     op: "record" | "finish" | "cancel";
 });

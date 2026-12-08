@@ -87,9 +87,11 @@ body {
 .dm-kitsel { display: flex; align-items: center; gap: 0.3rem; }
 .dm-plate .dm-kit { min-width: 17rem; height: 1.9rem; border-radius: 4px; border: 1px solid oklch(0 0 0 / 0.7); background-color: var(--dm-lcd); color: var(--dm-green); font-family: var(--font-mono); font-size: 0.78rem; box-shadow: inset 0 1px 4px oklch(0 0 0 / 0.6); }
 .dm-plate .dm-kit option, .dm-plate .dm-kit optgroup { background: oklch(0.22 0.005 250); color: oklch(0.95 0 0); }
-.dm-plate-key { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 4px; cursor: pointer; color: var(--dm-plate-ink); background: linear-gradient(180deg, oklch(0.9 0.004 250), oklch(0.78 0.005 250)); box-shadow: 0 2px 0 oklch(0.55 0.005 250), 0 3px 5px oklch(0 0 0 / 0.2); }
+/* The 2px bottom margin matches the key's 2px shadow lip, so key plus lip centre on the select. */
+.dm-plate-key { margin-bottom: 2px; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 4px; cursor: pointer; color: var(--dm-plate-ink); background: linear-gradient(180deg, oklch(0.9 0.004 250), oklch(0.78 0.005 250)); box-shadow: 0 2px 0 oklch(0.55 0.005 250), 0 3px 5px oklch(0 0 0 / 0.2); }
 .dm-plate-key:active { translate: 0 2px; box-shadow: 0 0 0 oklch(0.55 0.005 250); }
 .dm-plate-key:focus-visible { outline: 2px solid var(--dm-orange); outline-offset: 2px; }
+.dm-plate-key:disabled { opacity: 0.45; cursor: default; translate: none; }
 .dm-wordmark { font-family: var(--dm-font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
 .dm-wordmark b { margin-left: 0.4rem; font-weight: 500; color: var(--dm-orange-lo); }
 .dm-model { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.38 0.01 250); }
@@ -166,6 +168,14 @@ body {
 .dm-dialog .card { position: relative; }
 .dm-dialog .card-title { display: flex; align-items: center; gap: 0.5rem; padding-right: 2rem; }
 .dm-dialog-close { position: absolute; top: 0.6rem; right: 0.6rem; }
+.dm-input { width: 100%; height: 2.25rem; padding: 0 0.75rem; border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--background); color: var(--foreground); font: inherit; font-size: 0.875rem; }
+.dm-input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+#dm-save-dialog .card-content { display: grid; gap: 1rem; }
+/* The room measurement's countdown: large digits over a bar that empties with the remaining time. */
+.dm-countdown { display: inline-grid; justify-items: center; gap: 0.2rem; min-width: 5rem; font-family: var(--font-mono); color: var(--dm-orange); font-size: 0.9rem; }
+.dm-countdown[hidden] { display: none; }
+.dm-countdown b { font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.dm-countdown i { display: block; width: 100%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--dm-orange) var(--left, 100%), oklch(1 0 0 / 0.12) 0); }
 .dm-rec-view { display: grid; gap: 0.85rem; }
 .dm-rec-view[hidden] { display: none; }
 #tap-status, #midi-status { font-family: var(--font-mono); font-size: 0.78rem; color: var(--dm-green); }
@@ -195,6 +205,10 @@ body {
 .dm-rec[aria-pressed="true"] .dm-led { background: oklch(0.63 0.22 25); box-shadow: 0 0 8px oklch(0.63 0.22 25); }
 .dm-start { background: var(--dm-orange); color: var(--primary-foreground); font-weight: 700; }
 .dm-start:hover:not(:disabled) { background: oklch(0.76 0.18 52); }
+/* After a pause the start key is two: Restart and Resume, icons only, sharing the cell. */
+.dm-startcell { display: flex; gap: 0.35rem; min-width: 0; }
+.dm-startcell > .btn { flex: 1; min-width: 0; justify-content: center; }
+.dm-startcell > .btn[hidden], .dm-start[data-paused] .dm-start-label { display: none; }
 .dm-start[data-running] .dm-led { background: var(--dm-green); box-shadow: 0 0 8px var(--dm-green); }
 
 .dm-section-label { display: block; margin-bottom: 0.4rem; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); }

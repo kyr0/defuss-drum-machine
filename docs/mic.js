@@ -8,6 +8,7 @@
 import { TapMicrophone } from "defuss-drum-machine/tapping";
 
 const CUES = ["soft", "normal", "firm", "soft", "normal", "firm", "soft", "normal"];
+const ROOM_SECONDS = 2.4;
 
 // onChange runs whenever the microphone opens, closes or its calibration changes, so the dialog can show it.
 export function setupTaps({ stopSequencer, onChange }) {
@@ -86,7 +87,7 @@ export function setupTaps({ stopSequencer, onChange }) {
           deviceId: el("device").value,
           onTap,
           onProgress(op, i) {
-            if (op === "train" && i < 8) status(`Tap ${i + 1} of 8 now · ${CUES[i]}`);
+            if (op === "train" && i < 8) status(`Tap ${i + 1} of 8 · ${CUES[i]}`);
           },
           onError(error) {
             close();
@@ -133,26 +134,53 @@ export function setupTaps({ stopSequencer, onChange }) {
     close();
     void open();
   };
-  el("room").onclick = () =>
-    run("room", async () => {
+  // The countdown runs on the page's clock from the moment the request leaves, and the worker measures that many
+  // seconds of audio from the AudioContext time stamped on the request; it stays at 0.0 until the result arrives.
+  function countdown(seconds) {
+    const box = el("countdown"),
+      end = performance.now() + seconds * 1000;
+    box.hidden = false;
+    const draw = () => {
+      const left = Math.max(0, end - performance.now()) / 1000;
+      box.querySelector("b").textContent = left.toFixed(1);
+      box.style.setProperty("--left", `${(left / seconds) * 100}%`);
+    };
+    draw();
+    const timer = setInterval(draw, 100);
+    return () => {
+      clearInterval(timer);
+      box.hidden = true;
+    };
+  }
+  function measureRoom() {
+    return run("room", async () => {
       stopSequencer(); // the machine's own sound would count as room tone
-      status("Listening to the room for 2.4 seconds. Stay quiet.");
-      store(await mic.measureRoom());
-      status("Room measured. Now tap eight single taps on your surface.");
+      status("Stay quiet: listening to the room.");
+      const done = countdown(ROOM_SECONDS);
+      try {
+        store(await mic.measureRoom(ROOM_SECONDS));
+      } finally {
+        done();
+      }
+      status("Room measured. Now learn eight single taps on your surface.");
     });
+  }
+  el("room").onclick = measureRoom;
+  // Learning waits for the player: each tap the room calibration hears opens one window, and the eighth ends it.
   el("learn").onclick = () =>
     run("train", async () => {
       stopSequencer();
-      store(await mic.learnTaps());
+      store(await mic.learnTaps(8, 0.85, { wait: true }));
       status(`Learned ${profile.acceptedTaps} clear taps. Taps will record.`);
     });
+  // Recalibrate forgets this microphone's calibration and measures the room again; learning the taps follows as step 2.
   el("forget").onclick = () => {
     try {
       localStorage.removeItem(key);
     } catch {}
     profile = undefined;
     controls();
-    status("Calibration removed. Measure the room to start again.");
+    void measureRoom();
   };
   window.addEventListener("pagehide", close);
   void listDevices();
@@ -184,9 +212,5 @@ export function setupTaps({ stopSequencer, onChange }) {
     mic?.cancel().catch(() => {}); // the take is not needed: its taps are already on the steps
     controls();
   }
-  el("off").onclick = () => {
-    close();
-    status("Microphone off.");
-  };
   return { open, close, arm, disarm, active: () => !!mic?.active, ready: () => !!mic?.active && !!profile?.templates };
 }

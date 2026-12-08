@@ -1,6 +1,6 @@
 // The docs site's drum machine: a 909-style panel over the package's LiveDrumMachine. One table (ROWS + VOICES) builds
 // every view from defuss-shadcn markup (knobs, toggle groups, a tacho), and `pattern` (the selected slot's rows) is the
-// single state the step keys, the pattern grid and the microphone recorder all write; `paint()` redraws every view.
+// single state the step keys, the pattern grid and Record all write; `paint()` redraws every view.
 // VERIFIED: defuss-shadcn initializes markup added after load (a MutationObserver in each component script), so the
 // generated knobs and keys need no init call; tests/docs/browser.py counts 28 initialized knobs.
 import { LiveDrumMachine } from "defuss-drum-machine/live";
@@ -49,22 +49,61 @@ const rowOfNote = new Map(tracks.map(([, note], row) => [note, row]));
 // Pattern memory: every preset is a slot the page edits in place; a slot keeps its edits and its tempo (if it has one;
 // breakdowns, builds and fills keep the tempo that is playing) while the page stays open, so flipping through presets
 // and back never loses work. Presets are checked once at load: rows must be 16 steps, no two presets alike, and no
-// closed and open hat on one step (they share one voice on the 909).
-const signatures = new Set();
-const slots = PATTERNS.map(({ group, name, bpm, rows }) => {
+// closed and open hat on one step (they share one voice on the 909). A slot remembers its steps and tempo as last
+// saved (`saved`, `savedBpm`), so Save lights up only when they differ.
+const signature = (grid) => grid.map((row) => row.map(Number).join("")).join("|");
+function makeSlot({ group, name, bpm, rows }, user = false) {
   const grid = ROWS.map(() => Array(STEPS).fill(false));
   for (const [short, steps] of Object.entries(rows)) {
     const row = ROWS.findIndex((r) => r.short === short);
     if (row < 0 || !/^[x.]{16}$/.test(steps)) throw new Error(`Pattern "${name}": bad row ${short}`);
     [...steps].forEach((c, i) => (grid[row][i] = c === "x"));
   }
+  if (typeof name !== "string" || !name) throw new Error("A pattern has no name");
   if (bpm !== null && !(bpm >= 40 && bpm <= 240)) throw new Error(`Pattern "${name}": tempo ${bpm}`);
   if (grid[7].some((hit, i) => hit && grid[8][i])) throw new Error(`Pattern "${name}": closed and open hat on one step`);
-  const signature = grid.map((row) => row.map(Number).join("")).join("|");
-  if (signatures.has(signature)) throw new Error(`Pattern "${name}" repeats another preset`);
-  signatures.add(signature);
-  return { group, name, bpm, rows: grid };
+  return { group, name, bpm, rows: grid, user, saved: signature(grid), savedBpm: bpm };
+}
+const signatures = new Set();
+const slots = PATTERNS.map((preset) => {
+  const slot = makeSlot(preset);
+  if (signatures.has(slot.saved)) throw new Error(`Pattern "${slot.name}" repeats another preset`);
+  signatures.add(slot.saved);
+  return slot;
 });
+// User presets: saved sound presets and patterns, kept in this browser's localStorage and listed first under
+// User presets. They come from storage, not from this file, so a malformed entry is skipped instead of stopping the page.
+const USER = "User presets",
+  USER_KITS = "dm909.userKits",
+  USER_PATTERNS = "dm909.userPatterns";
+function loadUser(key, make) {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "[]").flatMap((item) => {
+      try {
+        return [make(item)];
+      } catch {
+        return [];
+      }
+    });
+  } catch {
+    return [];
+  }
+}
+function storeUser(key, items) {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch (e) {
+    msg(`Could not store the preset on this device: ${e.message}`);
+  }
+}
+const makeUserKit = ({ name, knobs }) => {
+  if (typeof name !== "string" || !name) throw new Error("A sound preset has no name");
+  for (const [id, value] of Object.entries(knobs))
+    if (!(id in POWER_ON) || !(value >= 0 && value <= 1)) throw new Error(`Sound preset "${name}": knob ${id}`);
+  return { group: USER, name, knobs, user: true };
+};
+const kitList = [...KITS, ...loadUser(USER_KITS, makeUserKit)];
+slots.push(...loadUser(USER_PATTERNS, (item) => makeSlot({ ...item, group: USER }, true)));
 let current = 0,
   currentKit = 0,
   pattern = slots[0].rows,
@@ -120,18 +159,26 @@ $("dm-grid").innerHTML =
       (_, i) => `<button class="toggle dm-cell" type="button" data-row="${row}" data-step="${i}" aria-pressed="false" aria-label="${r.name} step ${i + 1}"></button>`,
     ).join("")}</div>`,
   ).join("");
-// Options grouped by style; the caret buttons step through all of them in order.
+// Options grouped by style, User presets first; the caret buttons step through the options in the order shown.
 function grouped(select, items, label) {
-  const groups = new Map();
+  const groups = new Map([[USER, null]]);
   items.forEach((item, i) => {
-    if (!groups.has(item.group)) groups.set(item.group, Object.assign(document.createElement("optgroup"), { label: item.group }));
+    if (!groups.get(item.group)) groups.set(item.group, Object.assign(document.createElement("optgroup"), { label: item.group }));
     groups.get(item.group).append(new Option(label(item, i), String(i)));
   });
-  select.replaceChildren(...groups.values());
+  select.replaceChildren(...[...groups.values()].filter(Boolean));
 }
-const number = (i) => String(i + 1).padStart(3, "0");
-grouped($("dm-pat"), slots, (s, i) => `${number(i)} · ${s.name}`);
-grouped($("dm-kit"), KITS, (k) => k.name);
+function stepOption(select, by) {
+  const values = [...select.options].map((o) => Number(o.value));
+  return values[(values.indexOf(Number(select.value)) + by + values.length) % values.length];
+}
+// Factory patterns are numbered 001 to 176; user patterns U01, U02, … in the order they were first saved.
+const number = (i) =>
+  slots[i]?.user ? "U" + String(i - PATTERNS.length + 1).padStart(2, "0") : String(i + 1).padStart(3, "0");
+const listPatterns = () => grouped($("dm-pat"), slots, (s, i) => `${number(i)} · ${s.name}`);
+const listKits = () => grouped($("dm-kit"), kitList, (k) => k.name);
+listPatterns();
+listKits();
 
 const keys = [...$("dm-keys").children],
   instKeys = [...$("dm-inst").children],
@@ -151,6 +198,15 @@ function paint() {
   $("dm-pat").value = String(current);
   $("dm-lcd-pat").textContent = number(current);
   $("dm-kit").value = String(currentKit);
+  saveState();
+}
+// Save is lit while the steps or the tempo differ from the slot as last saved, and the sound preset's save key while
+// a voice knob differs from the chosen preset (compared at the knobs' 0.01 resolution).
+function saveState() {
+  const slot = slots[current];
+  $("dm-pat-save").disabled = signature(pattern) === slot.saved && (slot.bpm === null || slot.bpm === slot.savedBpm);
+  const target = { ...POWER_ON, ...kitList[currentKit].knobs };
+  $("dm-kit-save").disabled = Object.keys(POWER_ON).every((id) => Math.round(Number($("k-" + id).value) * 100) === Math.round(target[id] * 100));
 }
 function select(row) {
   selected = row;
@@ -170,8 +226,8 @@ function choose(index) {
 // A sound preset sets every voice knob (unlisted ones to power-on); each knob's input event redraws it and, while the
 // engine runs, schedules the new value. Master volume stays where it is.
 function applyKit(index) {
-  currentKit = (index + KITS.length) % KITS.length;
-  for (const [id, value] of Object.entries({ ...POWER_ON, ...KITS[currentKit].knobs })) {
+  currentKit = (index + kitList.length) % kitList.length;
+  for (const [id, value] of Object.entries({ ...POWER_ON, ...kitList[currentKit].knobs })) {
     const input = $("k-" + id);
     input.value = String(value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -276,15 +332,22 @@ async function device() {
     if (opening === pending) opening = undefined;
   }
 }
-function startButton(running) {
-  const b = $("dm-start");
-  b.toggleAttribute("data-running", running);
-  b.querySelector("use").setAttribute("href", running ? "#i-pause" : "#i-play");
-  b.querySelector(".dm-start-label").textContent = running ? "Pause" : "Start";
+// The start key: Start when nothing plays, Pause while the pattern plays. A pause splits it in two icon keys: Resume
+// (the step after the last one heard) and, on its right, Restart (from step 1); Space resumes.
+function startButton(state) {
+  const b = $("dm-start"),
+    label = { idle: "Start", playing: "Pause", paused: "Resume" }[state];
+  b.toggleAttribute("data-running", state === "playing");
+  b.toggleAttribute("data-paused", state === "paused");
+  b.querySelector("use").setAttribute("href", state === "playing" ? "#i-pause" : "#i-play");
+  b.querySelector(".dm-start-label").textContent = label;
+  b.setAttribute("aria-label", label);
+  $("dm-restart").hidden = state !== "paused";
 }
-// Stop and Pause both close the session (not just pausing the clock), which drops the steps already rendered ahead, so
-// both are immediate. VERIFIED: PCM already in the live ring plays out otherwise (README, "Live rendering"). Stop
-// starts over from the first step; Pause keeps the place, and Start then plays the step after the last one heard.
+// stop() and Pause both close the session (not just pausing the clock), which drops the steps already rendered ahead,
+// so both are immediate. VERIFIED: PCM already in the live ring plays out otherwise (README, "Live rendering").
+// stop() (a changed setting, a failure) starts over from the first step; Pause keeps the place, Resume then plays the
+// step after the last one heard, and Restart plays from step 1.
 function stop() {
   resumeAt = 0;
   halt();
@@ -293,8 +356,8 @@ function pause() {
   if (heard >= 0) resumeAt = (heard + 1) % STEPS;
   halt();
   if (heard >= 0) indicator(heard, false); // the LCD keeps the paused place
-  $("dm-stop").disabled = false;
-  $("dm-engine").textContent = "paused · press start or space";
+  startButton("paused");
+  $("dm-engine").textContent = "paused · resume or restart";
 }
 function halt() {
   disarm();
@@ -303,8 +366,7 @@ function halt() {
   markers = [];
   stepTimes = [];
   indicator(-1);
-  startButton(false);
-  $("dm-stop").disabled = true;
+  startButton("idle");
   $("dm-engine").removeAttribute("title");
   reloadVersion++;
   cancelAnimationFrame(meterFrame);
@@ -406,20 +468,71 @@ document.addEventListener("input", (e) => {
     $("dm-lcd-tempo").textContent = bpm().toFixed(1);
     if (slots[current].bpm !== null) slots[current].bpm = bpm();
   }
+  if (input.id === "dm-tempo" || input.dataset?.knob) saveState();
   if (!input.dataset?.knob || !live) return;
   live.schedule([{ frame: live.stats().renderedFrames, knob: input.dataset.knob, value: Number(input.value) }]).catch((err) => msg(err.message));
 });
 $("dm-pat").onchange = () => choose(Number($("dm-pat").value));
-$("dm-pat-prev").onclick = () => choose(current - 1);
-$("dm-pat-next").onclick = () => choose(current + 1);
+$("dm-pat-prev").onclick = () => choose(stepOption($("dm-pat"), -1));
+$("dm-pat-next").onclick = () => choose(stepOption($("dm-pat"), 1));
 $("dm-kit").onchange = () => applyKit(Number($("dm-kit").value));
-$("dm-kit-prev").onclick = () => applyKit(currentKit - 1);
-$("dm-kit-next").onclick = () => applyKit(currentKit + 1);
+$("dm-kit-prev").onclick = () => applyKit(stepOption($("dm-kit"), -1));
+$("dm-kit-next").onclick = () => applyKit(stepOption($("dm-kit"), 1));
+// Saving asks for a name in a dialog. Saving under the name of an existing user preset of the same kind replaces it
+// in place (its number stays); any other name adds one.
+let saving = ""; // "kit" or "pattern"
+function askName(what) {
+  saving = what;
+  const item = what === "kit" ? kitList[currentKit] : slots[current];
+  $("dm-save-what").textContent = what === "kit" ? "Save sound preset" : "Save pattern";
+  $("dm-save-name").value = item.user ? item.name : "";
+  $("dm-save-dialog").showModal();
+}
+$("dm-kit-save").onclick = () => askName("kit");
+$("dm-pat-save").onclick = () => askName("pattern");
+// The form's submit event runs before the dialog closes (its close event comes later, as a task), so the list is up to
+// date when the dialog is gone; the X submits too, with value "cancel", and Escape does not submit.
+$("dm-save-dialog").querySelector("form").addEventListener("submit", (e) => {
+  const name = $("dm-save-name").value.trim();
+  if (e.submitter?.value !== "save" || !name) return;
+  if (saving === "kit") saveKit(name);
+  else savePattern(name);
+});
+const sameName = (name) => (item) => item.user && item.name.toLowerCase() === name.toLowerCase();
+function saveKit(name) {
+  const kit = { group: USER, name, user: true, knobs: Object.fromEntries(Object.keys(POWER_ON).map((id) => [id, Number($("k-" + id).value)])) };
+  const at = kitList.findIndex(sameName(name));
+  if (at < 0) kitList.push(kit);
+  else kitList[at] = kit;
+  currentKit = at < 0 ? kitList.length - 1 : at;
+  storeUser(USER_KITS, kitList.filter((k) => k.user).map(({ name, knobs }) => ({ name, knobs })));
+  listKits();
+  paint();
+}
+function savePattern(name) {
+  const rows = Object.fromEntries(ROWS.map((r, row) => [r.short, pattern[row].map((hit) => (hit ? "x" : ".")).join("")]));
+  const slot = makeSlot({ group: USER, name, bpm: bpm(), rows }, true);
+  const at = slots.findIndex(sameName(name));
+  if (at < 0) slots.push(slot);
+  else slots[at] = slot;
+  current = at < 0 ? slots.length - 1 : at;
+  pattern = slot.rows;
+  storeUser(
+    USER_PATTERNS,
+    slots.filter((s) => s.user).map(({ name, savedBpm, rows }) => ({
+      name,
+      bpm: savedBpm,
+      rows: Object.fromEntries(ROWS.map((r, row) => [r.short, rows[row].map((hit) => (hit ? "x" : ".")).join("")])),
+    })),
+  );
+  listPatterns();
+  paint();
+}
 async function startOrPause() {
   if (starting) return;
   if (timer) return pause();
   starting = true;
-  $("dm-start").disabled = true;
+  $("dm-start").disabled = $("dm-restart").disabled = true; // a Restart click now would change where this start begins
   try {
     const d = await device();
     msg("");
@@ -428,18 +541,20 @@ async function startOrPause() {
     next = d.stats().renderedFrames + 512;
     pump();
     timer = setInterval(pump, 25);
-    startButton(true);
-    $("dm-stop").disabled = false;
+    startButton("playing");
   } catch (e) {
     stop();
     msg(e.message);
   } finally {
     starting = false;
-    $("dm-start").disabled = false;
+    $("dm-start").disabled = $("dm-restart").disabled = false;
   }
 }
 $("dm-start").onclick = startOrPause;
-$("dm-stop").onclick = stop;
+$("dm-restart").onclick = () => {
+  resumeAt = 0;
+  void startOrPause();
+};
 
 // Record: hits from the computer keyboard, a MIDI keyboard and taps on the microphone are written while the pattern
 // plays, each on the step it was played against; steps already set stay set, so takes add up. Clear empties the
@@ -448,6 +563,8 @@ $("dm-stop").onclick = stop;
 // at any time) and while recording, all of them write steps.
 const inputs = { keys: false, midi: false }; // the microphone's state lives in mic.js: liveTaps.ready()
 const anyInput = () => inputs.keys || inputs.midi || !!liveTaps?.ready();
+// A text field (the preset name) keeps its keys: Space and the instrument keys type there instead of playing.
+const typing = (e) => e.target instanceof HTMLInputElement && e.target.type === "text";
 let micPermission = "asking…"; // what the browser said about the microphone, shown while it is not open
 
 // Computer keyboard: the middle letter row, by physical key (KeyboardEvent.code), so every layout gets the same
@@ -495,7 +612,7 @@ window.addEventListener(
   "keydown",
   (e) => {
     const row = INSTRUMENT_KEYS.indexOf(e.code);
-    if (!inputs.keys || row < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!inputs.keys || row < 0 || e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
@@ -690,12 +807,6 @@ $("midi-learn").onclick = () => {
   learning = true;
   drawPiano();
 };
-$("midi-off").onclick = () => {
-  inputs.midi = learning = false;
-  listen(false);
-  midiInputs();
-  view("dm-rec-choose");
-};
 $("dm-rec-tap").onclick = () => {
   view("dm-rec-tap-view");
   void liveTaps.open();
@@ -755,7 +866,7 @@ for (const type of ["keydown", "keyup"])
   window.addEventListener(
     type,
     (e) => {
-      if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (type === "keydown" && !e.repeat) startOrPause();

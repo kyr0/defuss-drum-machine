@@ -25,8 +25,18 @@ export declare class TapMicrophone {
     static open(opts: MicrophoneOptions): Promise<TapMicrophone>;
     private request;
     measureRoom(seconds?: number): Promise<RoomProfile>;
-    learnTaps(count?: number, seconds?: number): Promise<TapProfile>;
-    learnDistractors(count?: number, seconds?: number): Promise<TapProfile>;
+    /**
+     * Captures `count` windows of `seconds` and learns the taps in them. By default the windows follow each other from
+     * now on (cue the player once per window). With `wait: true`, each window opens at a sound the room calibration
+     * detects as an onset, 0.1 s before it, and the call resolves only after `count` of them: it waits for the player.
+     * VERIFIED: the docs site's browser test (2026-12-06) learns eight taps this way from a microphone file.
+     */
+    learnTaps(count?: number, seconds?: number, { wait }?: {
+        wait?: boolean | undefined;
+    }): Promise<TapProfile>;
+    learnDistractors(count?: number, seconds?: number, { wait }?: {
+        wait?: boolean | undefined;
+    }): Promise<TapProfile>;
     setProfile(profile: RoomProfile | TapProfile): Promise<void>;
     record(): Promise<void>;
     finish(): Promise<Take>;

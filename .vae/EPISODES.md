@@ -84,3 +84,18 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-06T17:54:10Z s=c681ae8c FINDING GitHub Pages: docs/lib missing learn=test: simulated clean checkout build; the deploy is checked on the live URL after push
 2026-12-06T17:54:10Z s=c681ae8c FINDING docs/coi.js learn=test: tests/docs/browser.py serves docs/ with COI=0 and asserts isolation, presets and playback
 2026-12-06T17:54:10Z s=c681ae8c FINDING docs/coi.js:7-8 learn=test: tests/docs/browser.py header-less pass backs the comment
+2026-12-06T18:18:47Z s=c681ae8c DONE fp=03c174f3ddd6 cov=75.8% paths=ARCH.md,README.md,TAPPING.md,docs/app.js(+7)
+2026-12-06T18:18:47Z s=c681ae8c FINDING docs/app.js:saveKit|savePattern|saveState learn=test: tests/docs/browser.py saves a kit and a pattern, replaces by name, checks the first optgroup, the LCD U01, storage, and survival across a reload
+2026-12-06T18:18:47Z s=c681ae8c FINDING docs/app.js:typing learn=test: the test types names containing spaces and asserts Start was not triggered
+2026-12-06T18:18:47Z s=c681ae8c FINDING docs/index.html:transport|docs/app.js:stop learn=test: PATSEL checks the four transport buttons; the test asserts #dm-stop is gone
+2026-12-06T18:18:47Z s=c681ae8c FINDING src/tapping/capture-worker.ts:waitFor|src/tapping/microphone.ts:learnTaps learn=test: tests/docs/browser.py waiting assertions; mutation run
+2026-12-06T18:18:47Z s=c681ae8c FINDING docs/mic.js|docs/index.html:tap and MIDI views learn=test: the test checks the countdown, the labels, the missing off buttons, and Recalibrate ending at 'room measured'
+2026-12-06T18:18:47Z s=c681ae8c FINDING src/tapping/capture-worker.ts:waitFor comment|src/tapping/microphone.ts:learnTaps doc learn=test: tests/docs/browser.py waiting assertions back both notes
+2026-12-06T18:25:37Z s=c681ae8c DONE fp=f5eac71837aa cov=75.8% paths=ARCH.md,README.md,TAPPING.md,docs/app.js(+7)
+2026-12-06T18:25:37Z s=c681ae8c FINDING docs/app.js:startButton|#dm-restart learn=test: tests/docs/browser.py: paused shows #dm-restart and a 'Resume' key with the label hidden, the engine line reads 'paused · resume or restart', Restart's first LC
+2026-12-06T18:25:37Z s=c681ae8c FINDING docs/app.js:startOrPause learn=none: a one-line state fix; the window is the device open, too short for a deterministic browser test
+2026-12-06T19:06:30Z s=c681ae8c DONE fp=f734c3924437 cov=75.8% paths=ARCH.md,README.md,TAPPING.md,docs/app.js(+7)
+2026-12-06T19:06:30Z s=c681ae8c FINDING docs/index.html:.dm-startcell learn=test: verify re-ran green at this fingerprint
+2026-12-06T19:06:30Z s=c681ae8c FINDING docs/app.js:saveState (human report: Save clickable without changes) learn=none: no code change without a reproduction
+2026-12-08T21:33:45Z s=c681ae8c DONE fp=27b711ab125b cov=75.8% paths=ARCH.md,README.md,TAPPING.md,docs/app.js(+7)
+2026-12-08T21:33:45Z s=c681ae8c FINDING docs/site.css:.dm-plate-key (human request: prev/next keys 2px more bottom margin to centre on the preset select) learn=none: a requested visual adjustment, not a defect; a pixel-position test would pin a layout value

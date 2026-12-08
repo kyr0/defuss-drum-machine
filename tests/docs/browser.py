@@ -18,7 +18,7 @@ out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 # The pattern chooser sits in the deck directly under the transport buttons, right of the LCD and above Instrument
 # select (human request 2026-12-06); on a phone the deck is one column, so only under/above/inside apply.
 PATSEL = """() => { const r = s => document.querySelector(s).getBoundingClientRect(), sel = r('.dm-patsel');
-  const buttons = Math.max(...['#dm-start', '#dm-stop', '#dm-rec', '#dm-clear'].map(id => r(id).bottom));
+  const buttons = Math.max(...['#dm-start', '#dm-clear', '#dm-rec', '#dm-pat-save'].map(id => r(id).bottom));
   return {under: sel.top >= buttons, right: sel.left >= r('.dm-lcd').right, above: sel.bottom <= r('.dm-select-wrap').top,
           inside: sel.right <= r('.dm-deck').right}; }"""
 # The deck (knobs, LCD, transport) fits its width and no LCD field is cut. A flex-row transport with Record and the delay
@@ -29,9 +29,31 @@ DECK = """() => { const over = el => el.scrollWidth - el.clientWidth;
 
 
 def preset(page, name):
-    index = page.evaluate("n => [...document.querySelectorAll('#dm-pat option')].findIndex(o => o.text.endsWith(n))", name)
-    assert index >= 0, name
-    page.locator("#dm-pat").select_option(str(index))
+    value = page.evaluate("n => [...document.querySelectorAll('#dm-pat option')].find(o => o.text.endsWith(n))?.value", name)
+    assert value is not None, name
+    page.locator("#dm-pat").select_option(value)
+
+
+def pause(page):
+    """Start/Pause is the only transport key: pause if it plays."""
+    if page.locator("#dm-start").text_content().strip() == "Pause":
+        page.locator("#dm-start").click()
+    page.wait_for_function("!document.querySelector('#dm-start').hasAttribute('data-running')")
+
+
+def save_as(page, button, name):
+    page.locator(button).click()
+    assert page.locator("#dm-save-dialog").get_attribute("open") == ""
+    page.locator("#dm-save-name").fill("")
+    page.locator("#dm-save-name").press_sequentially(name)  # typed: Space goes into the name, not to Start
+    assert page.locator("#dm-save-name").input_value() == name
+    page.locator("#dm-save-dialog button[value=save]").click()
+    assert page.locator("#dm-save-dialog").get_attribute("open") is None
+
+
+def first_group(page, select):
+    return page.evaluate("""s => { const g = document.querySelector(s + ' optgroup');
+      return [g.label, [...g.children].map(o => o.text), document.querySelector(s).selectedOptions[0].text]; }""", select)
 
 
 def export(page, path):
@@ -154,6 +176,44 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#dm-pat").select_option("0")
             assert float(page.locator("#dm-tempo").input_value()) == 138
 
+            # Saving (human request 2026-12-06): a turned knob lights the save key beside the sound preset chooser, an
+            # edited pattern lights Save in the transport. The name dialog stores the preset on this device under
+            # User presets, the first group of its list, and selects it; saving again under that name replaces it.
+            page.locator("#dm-kit").select_option("0")
+            assert page.locator("#dm-kit-save").is_disabled()
+            page.locator("#k-bdDecay").focus()
+            for _ in range(3):
+                page.keyboard.press("ArrowUp")
+            assert page.locator("#dm-kit-save").is_enabled()
+            save_as(page, "#dm-kit-save", "My kick")
+            assert first_group(page, "#dm-kit") == ["User presets", ["My kick"], "My kick"], first_group(page, "#dm-kit")
+            assert page.locator("#dm-kit-save").is_disabled()
+            user_kits = json.loads(page.evaluate("localStorage.getItem('dm909.userKits')"))
+            assert [k["name"] for k in user_kits] == ["My kick"] and user_kits[0]["knobs"]["bdDecay"] == 0.53, user_kits
+            assert page.locator("#dm-pat-save").is_disabled()  # pattern 001 as loaded
+            page.get_by_role("button", name="Snare drum step 4", exact=True).click()
+            assert page.locator("#dm-pat-save").is_enabled()
+            save_as(page, "#dm-pat-save", "My groove")
+            assert first_group(page, "#dm-pat") == ["User presets", ["U01 · My groove"], "U01 · My groove"], first_group(page, "#dm-pat")
+            assert page.locator("#dm-lcd-pat").text_content() == "U01"
+            assert page.locator("#dm-pat-save").is_disabled()
+            page.get_by_role("button", name="Snare drum step 6", exact=True).click()
+            save_as(page, "#dm-pat-save", "my groove")  # same name: replaced, not added
+            assert first_group(page, "#dm-pat")[1] == ["U01 · my groove"], first_group(page, "#dm-pat")
+            assert page.locator("#dm-start").text_content().strip() == "Start"  # the names' spaces started nothing
+            # They outlive a reload; the user pattern brings back its steps and tempo.
+            page.reload()
+            page.wait_for_selector("html[data-ready]")
+            assert first_group(page, "#dm-kit")[:2] == ["User presets", ["My kick"]]
+            assert first_group(page, "#dm-pat")[:2] == ["User presets", ["U01 · my groove"]]
+            page.locator("#dm-pat").select_option(str(options))  # the first user pattern follows the 176 presets
+            assert row(page, "Snare drum") == [3, 5], row(page, "Snare drum")
+            assert float(page.locator("#dm-tempo").input_value()) == 138
+            page.locator("#dm-kit").select_option(str(kits))
+            assert float(page.locator("#k-bdDecay").input_value()) == 0.53
+            page.locator("#dm-kit").select_option("0")
+            page.locator("#dm-pat").select_option("0")
+
             # Live playback: the playhead runs and the output needle leaves its rest.
             page.locator("#dm-start").click()
             page.wait_for_function("document.documentElement.dataset.audio !== undefined")
@@ -177,10 +237,14 @@ with tempfile.TemporaryDirectory() as tmp:
             steps_before = page.evaluate(keys_state)
             page.locator("#dm-keys button").nth(1).focus()  # Space would toggle a focused step key
             page.keyboard.press("Space")
-            page.wait_for_function("document.querySelector('#dm-start').textContent.trim() === 'Start'")
+            page.wait_for_function("document.querySelector('#dm-start').hasAttribute('data-paused')")
             paused = int(page.locator("#dm-lcd-step").text_content())
-            assert page.locator("#dm-stop").is_enabled()
-            assert page.locator("#dm-engine").text_content() == "paused · press start or space"
+            assert page.locator("#dm-stop").count() == 0  # Start/Pause is the only transport key
+            assert page.locator("#dm-engine").text_content() == "paused · resume or restart"
+            # Paused, the start key is split in two icon keys (human request 2026-12-06): Restart and Resume.
+            assert page.locator("#dm-restart").is_visible()
+            assert page.get_by_role("button", name="Resume", exact=True).is_visible()
+            assert page.locator("#dm-start .dm-start-label").is_hidden()
             page.evaluate("""() => {
                 const lcd = document.querySelector('#dm-lcd-step');
                 window.stepLog = [];
@@ -193,9 +257,15 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function("window.stepLog.length > 0")
             assert int(page.evaluate("window.stepLog[0]")) == paused % 16 + 1, (paused, page.evaluate("window.stepLog"))
             assert page.locator("#dm-pat").input_value() == chosen
-            page.locator("#dm-stop").click()
-            assert page.locator("#dm-lcd-step").text_content() == "--"
-            assert page.locator("#dm-stop").is_disabled()
+            assert page.locator("#dm-restart").is_hidden()  # playing: one Pause key again
+            # Restart plays from step 1.
+            pause(page)
+            page.evaluate("window.stepLog = []")
+            page.locator("#dm-restart").click()
+            page.wait_for_function("window.stepLog.length > 0")
+            assert page.evaluate("window.stepLog[0]") == "01", page.evaluate("window.stepLog")
+            assert page.locator("#dm-restart").is_hidden()
+            pause(page)
 
             # Tap-to-program inside Record's dialog: open the microphone, measure the room, learn eight taps, record.
             # Taps go into the selected instrument while the pattern plays, on top of the steps it has. The fake
@@ -219,11 +289,21 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#dm-rec-tap").click()
             page.wait_for_function("!document.querySelector('#tap-room').disabled")
             assert page.locator("#dm-rec-tap-view [data-start]").is_disabled()  # not calibrated yet
+            assert page.locator("#tap-room").text_content() == "Measure room"
             page.locator("#tap-room").click()
+            # The room measurement shows a countdown from 2.4 s; it is gone when the room is measured.
+            assert page.locator("#tap-countdown").is_visible()
+            assert 0 < float(page.locator("#tap-countdown b").text_content()) <= 2.4
             page.wait_for_function("!document.querySelector('#tap-learn').disabled")
-            at(4)
+            assert page.locator("#tap-countdown").is_hidden()
+            # Learning waits for the taps (human request 2026-12-06): started before the first training tap (4.35 s),
+            # it still asks for the first one just before that tap, and it cannot end before the eighth (10.3 s).
             page.locator("#tap-learn").click()
+            at(4.2)
+            assert page.locator("#tap-status").text_content() == "Tap 1 of 8 · soft", page.locator("#tap-status").text_content()
             page.wait_for_function("!document.querySelector('#dm-rec-tap-view [data-start]').disabled")
+            learned_at = page.evaluate("(performance.now() - window.micOpened) / 1000")
+            assert learned_at >= 10.3, learned_at
             assert page.locator("#tap-cal").text_content() == "calibrated · 8 taps", page.locator("#tap-cal").text_content()
             at(17)
             page.locator("#dm-rec-tap-view [data-start]").click()
@@ -239,15 +319,21 @@ with tempfile.TemporaryDirectory() as tmp:
             # so the bar holds them shifted by some k, together with the step set before.
             phrase = [0, 4, 8, 12, 16, 19, 22, 24, 27, 30]
             assert any(set(recorded) == {0} | {(p + k) % 16 for p in phrase} for k in range(16)), recorded
-            page.locator("#dm-stop").click()
+            pause(page)
             page.locator("#dm-clear").click()
             assert row(page, "Rim shot") == []
 
-            # The microphone stays set up after recording; turned off here, so the fake file's taps stay out of the rest.
+            # The microphone stays set up after recording. Recalibrate forgets the calibration and measures the room
+            # again (the fake file has room tone up to 40 s); an uncalibrated microphone closes on Back, so the
+            # sections below record without it.
             page.locator("#dm-rec").click()
             page.wait_for_function("document.querySelector('#dm-perm-mic').textContent === 'on · calibrated'")
             page.locator("#dm-rec-tap").click()
-            page.locator("#tap-off").click()
+            assert page.get_by_role("button", name="Turn off microphone").count() == 0
+            assert page.locator("#tap-forget").text_content() == "Recalibrate"
+            page.locator("#tap-forget").click()
+            page.wait_for_function("document.querySelector('#tap-cal').textContent === 'room measured'")
+            assert page.locator("#dm-rec-tap-view [data-start]").is_disabled()
             page.locator("#dm-rec-tap-view [data-back]").click()
             assert page.locator("#dm-perm-mic").text_content() == "allowed"
 
@@ -276,6 +362,8 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function("!document.querySelector('#dm-rec-midi').disabled")
             page.locator("#dm-rec-midi").click()
             assert page.locator("#midi-status").text_content().startswith("Press the lowest key")
+            assert page.locator("#midi-learn").text_content() == "Recalibrate"
+            assert page.get_by_role("button", name="Turn off MIDI").count() == 0
             page.evaluate("fakeMidi([0x90, 46, 90])")
             page.wait_for_function("document.querySelectorAll('#midi-piano .dm-wkey').length === 11")
             keys_shown = page.evaluate("""() => ({white: [...document.querySelectorAll('#midi-piano .dm-wkey')].map(k =>
@@ -308,7 +396,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert midi_step in row(page, "Snare drum"), (midi_step, row(page, "Snare drum"))
             page.locator("#dm-rec").click()
             assert page.locator("#dm-rec").get_attribute("aria-pressed") == "false"
-            page.locator("#dm-stop").click()
+            pause(page)
             # Turning the keyboard off gives the keys back.
             page.locator("#dm-rec").click()
             page.locator("#dm-rec-keys").click()
@@ -330,7 +418,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#dm-start").click()
             page.wait_for_function("document.querySelector('#dm-lcd-step').textContent !== '--'")
             page.wait_for_function("document.querySelector('#dm-out meter').value > -40")
-            page.locator("#dm-stop").click()
+            pause(page)
             page.wait_for_function("document.querySelector('#dm-out meter').value <= -59")
             page.get_by_role("button", name="Play Open hat", exact=True).click()  # a pad sounds without the sequencer
             page.wait_for_function("document.querySelector('#dm-out meter').value > -40")
@@ -354,7 +442,7 @@ with tempfile.TemporaryDirectory() as tmp:
             # One step, or more if the stress outlasted one; read together, as a late step-up may land between reads.
             stepped, stored = page.evaluate("[document.querySelector('#dm-latency').value, localStorage.getItem('dm909.latencyFrames')]")
             assert stepped in ("1024", "2048", "4096") and stored == stepped, (stepped, stored)
-            page.locator("#dm-stop").click()
+            pause(page)
 
             desktop = page.viewport_size
             page.locator("#dm-inst [data-row='0']").click()  # Bass drum: the LCD's instrument field holds its name

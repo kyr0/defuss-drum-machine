@@ -31,11 +31,12 @@
 <!-- Icons: lucide paths (ISC, vendor/licenses/lucide.txt) as one inline sprite. -->
 <svg class="dm-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" /></symbol>
-  <symbol id="i-stop" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2" /></symbol>
   <symbol id="i-clear" viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" /></symbol>
   <symbol id="i-piano" viewBox="0 0 24 24"><path d="M18.5 8c-1.4 0-2.6-.8-3.2-2A6.87 6.87 0 0 0 2 9v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-8.5C22 9.6 20.4 8 18.5 8" /><path d="M2 14h20" /><path d="M6 14v4" /><path d="M10 14v4" /><path d="M14 14v4" /><path d="M18 14v4" /></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
   <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" /></symbol>
   <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></symbol>
@@ -62,6 +63,7 @@
           <button class="dm-plate-key" type="button" id="dm-kit-prev" aria-label="Previous sound preset"><svg class="i" aria-hidden="true"><use href="#i-left" /></svg></button>
           <select class="select dm-kit" data-size="sm" id="dm-kit" aria-label="Sound preset"></select>
           <button class="dm-plate-key" type="button" id="dm-kit-next" aria-label="Next sound preset"><svg class="i" aria-hidden="true"><use href="#i-right" /></svg></button>
+          <button class="dm-plate-key" type="button" id="dm-kit-save" aria-label="Save sound preset" title="Save the knob settings as a sound preset" disabled><svg class="i" aria-hidden="true"><use href="#i-save" /></svg></button>
         </div>
         <span class="dm-model">Drum Machine 909</span>
       </div>
@@ -86,10 +88,13 @@
       </div>
 
       <div class="dm-transport">
-        <button class="btn dm-start" type="button" id="dm-start" title="Start or pause (Space)" aria-keyshortcuts="Space"><span class="dm-led" aria-hidden="true"></span><svg class="i" aria-hidden="true"><use href="#i-play" /></svg> <span class="dm-start-label">Start</span></button>
-        <button class="btn dm-stop" data-variant="secondary" type="button" id="dm-stop" disabled><svg class="i" aria-hidden="true"><use href="#i-stop" /></svg> Stop</button>
+        <div class="dm-startcell">
+          <button class="btn dm-start" type="button" id="dm-start" title="Start or pause (Space)" aria-keyshortcuts="Space"><span class="dm-led" aria-hidden="true"></span><svg class="i" aria-hidden="true"><use href="#i-play" /></svg> <span class="dm-start-label">Start</span></button>
+          <button class="btn dm-start" type="button" id="dm-restart" aria-label="Restart from step 1" title="Restart from step 1" hidden><svg class="i" aria-hidden="true"><use href="#i-restart" /></svg></button>
+        </div>
+        <button class="btn" data-variant="secondary" type="button" id="dm-clear" title="Clear the selected instrument's 16 steps"><svg class="i" aria-hidden="true"><use href="#i-clear" /></svg> Clear</button>
         <button class="btn dm-rec" data-variant="secondary" type="button" id="dm-rec" aria-pressed="false" title="Record from MIDI or by tapping: every hit is added to its step while the pattern plays"><span class="dm-led" aria-hidden="true"></span><svg class="i" aria-hidden="true"><use href="#i-mic" /></svg> Record</button>
-        <button class="btn" data-variant="ghost" data-size="sm" type="button" id="dm-clear" title="Clear the selected instrument's 16 steps"><svg class="i" aria-hidden="true"><use href="#i-clear" /></svg> Clear</button>
+        <button class="btn" data-variant="secondary" type="button" id="dm-pat-save" title="Save the pattern and its tempo under a name" disabled><svg class="i" aria-hidden="true"><use href="#i-save" /></svg> Save</button>
         <div class="dm-patsel" role="group" aria-label="Pattern select">
           <button class="btn" data-variant="outline" data-size="icon" type="button" id="dm-pat-prev" aria-label="Previous pattern"><svg class="i" aria-hidden="true"><use href="#i-left" /></svg></button>
           <select class="select" data-size="sm" id="dm-pat" aria-label="Pattern"></select>
@@ -136,6 +141,19 @@
   </section>
 </main>
 
+<dialog class="dm-dialog" id="dm-save-dialog" aria-labelledby="dm-save-title">
+  <form method="dialog" class="card dm-card">
+    <button class="btn dm-dialog-close" data-variant="ghost" data-size="icon" value="cancel" formnovalidate aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x" /></svg></button>
+    <header class="card-header">
+      <h2 class="card-title" id="dm-save-title"><svg class="i" aria-hidden="true"><use href="#i-save" /></svg> <span id="dm-save-what">Save</span></h2>
+      <p class="card-description">It goes to User presets at the top of the list and stays on this device. A name already among your presets is replaced.</p>
+    </header>
+    <div class="card-content">
+      <div class="dm-field"><label class="label" for="dm-save-name">Name</label><input class="dm-input" id="dm-save-name" required maxlength="40" autocomplete="off" /></div>
+      <div class="dm-buttons dm-end"><button class="btn dm-start" value="save">Save</button></div>
+    </div>
+  </form>
+</dialog>
 <dialog class="dm-dialog" id="dm-rec-dialog" aria-labelledby="dm-rec-title">
   <form method="dialog" class="card dm-card">
     <button class="btn dm-dialog-close" data-variant="ghost" data-size="icon" value="cancel" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x" /></svg></button>
@@ -167,22 +185,20 @@
         <div class="dm-piano" id="midi-piano" role="img" aria-label="Keyboard mapping"></div>
         <div class="dm-buttons">
           <button class="btn" data-variant="ghost" data-size="sm" type="button" data-back>Back</button>
-          <button class="btn" data-variant="outline" data-size="sm" type="button" id="midi-learn">Press a new lowest key</button>
-          <button class="btn" data-variant="ghost" data-size="sm" type="button" id="midi-off">Turn off MIDI</button>
+          <button class="btn" data-variant="outline" data-size="sm" type="button" id="midi-learn" title="Press a new lowest key">Recalibrate</button>
           <button class="btn dm-start" type="button" data-start disabled>Start recording</button>
         </div>
       </section>
       <section class="dm-rec-view" id="dm-rec-tap-view" hidden>
         <div class="dm-field"><label class="label" for="tap-device">Microphone</label><div class="dm-buttons"><select class="select" data-size="sm" id="tap-device"><option value="">System default</option></select><span class="dm-led dm-tapled" id="tap-led" aria-hidden="true"></span><span class="badge" data-variant="outline" id="tap-cal">not calibrated</span></div></div>
         <ol class="dm-flow">
-          <li class="dm-stage"><span class="dm-stage-n">1</span><div class="dm-stage-body"><span>Stay quiet while the room is measured.</span><button class="btn" data-variant="outline" data-size="sm" type="button" id="tap-room" disabled>Measure room · 2.4 s</button></div></li>
-          <li class="dm-stage"><span class="dm-stage-n">2</span><div class="dm-stage-body"><span>Tap eight single taps on your desk.</span><button class="btn" data-variant="outline" data-size="sm" type="button" id="tap-learn" disabled>Learn 8 taps</button></div></li>
+          <li class="dm-stage"><span class="dm-stage-n">1</span><div class="dm-stage-body"><span>Stay quiet while the room is measured.</span><button class="btn" data-variant="outline" data-size="sm" type="button" id="tap-room" disabled>Measure room</button><span class="dm-countdown" id="tap-countdown" role="timer" aria-live="off" hidden><span><b>2.4</b> s</span><i></i></span></div></li>
+          <li class="dm-stage"><span class="dm-stage-n">2</span><div class="dm-stage-body"><span>Tap eight single taps on your desk; it waits for each one.</span><button class="btn" data-variant="outline" data-size="sm" type="button" id="tap-learn" disabled>Learn 8 taps</button></div></li>
         </ol>
         <p class="dm-status" id="tap-status" role="status">Opening the microphone…</p>
         <div class="dm-buttons">
           <button class="btn" data-variant="ghost" data-size="sm" type="button" data-back>Back</button>
-          <button class="btn" data-variant="ghost" data-size="sm" type="button" id="tap-forget" disabled>Forget calibration</button>
-          <button class="btn" data-variant="ghost" data-size="sm" type="button" id="tap-off">Turn off microphone</button>
+          <button class="btn" data-variant="ghost" data-size="sm" type="button" id="tap-forget" title="Forget this calibration and measure the room again" disabled>Recalibrate</button>
           <button class="btn dm-start" type="button" data-start disabled>Start recording</button>
         </div>
       </section>

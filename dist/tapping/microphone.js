@@ -119,14 +119,26 @@ export class TapMicrophone {
     async measureRoom(seconds = 2.4) {
         return (await this.request({ op: "room", seconds }));
     }
-    async learnTaps(count = 8, seconds = 0.85) {
-        return (await this.request({ op: "train", count, seconds }));
+    /**
+     * Captures `count` windows of `seconds` and learns the taps in them. By default the windows follow each other from
+     * now on (cue the player once per window). With `wait: true`, each window opens at a sound the room calibration
+     * detects as an onset, 0.1 s before it, and the call resolves only after `count` of them: it waits for the player.
+     * VERIFIED: the docs site's browser test (2026-12-06) learns eight taps this way from a microphone file.
+     */
+    async learnTaps(count = 8, seconds = 0.85, { wait = false } = {}) {
+        return (await this.request({
+            op: "train",
+            count,
+            seconds,
+            wait,
+        }));
     }
-    async learnDistractors(count = 8, seconds = 0.85) {
+    async learnDistractors(count = 8, seconds = 0.85, { wait = false } = {}) {
         return (await this.request({
             op: "distractors",
             count,
             seconds,
+            wait,
         }));
     }
     async setProfile(profile) {

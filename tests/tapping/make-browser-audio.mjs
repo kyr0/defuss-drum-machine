@@ -13,7 +13,8 @@ const [micFile, takeFile] = process.argv.slice(2);
 const room = scaleRms(await wav("709869"), 0.0026),
   raw = await wav("563819");
 const clips = marks["563819"].map((t) => grain(raw, t));
-const pcm = backdrop(room, 0, 25),
+// 40 s of room tone: the docs test measures the room once more after the second phrase.
+const pcm = backdrop(room, 0, 40),
   performance = backdrop(room, 7, 5.25);
 for (let i = 0; i < 8; i++)
   add(
