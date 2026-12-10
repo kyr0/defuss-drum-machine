@@ -1,39 +1,54 @@
 import { MachineNav, StepButton } from '../shared/controls.js';
 import { SoundConfirm } from '../shared/presets.js';
-import { bpm, OPTIONS, STRIP_BITS, STRIPS, type Knob, type PanelSwitch, type Settings, type Strip } from './state.js';
+import { bpm, defaults, INITIAL_KNOBS, OPTIONS, STRIP_BITS, STRIPS, type Knob, type PanelSwitch, type Settings, type Strip } from './state.js';
 
-export function Dial({ id, label, title, value, style = '' }: {
-  id: Knob | 'tempo' | 'fine'; label: string; title: string; value: number; style?: string;
+/**
+ * A panel dial: defuss-shadcn's knob, as on the 909 page, so it turns by dragging and with the keys, a double click on
+ * the dial resets it and a double click on its readout types a value in. Why not the panel's own drawn dials: they
+ * rotated the whole cap with its light and shadow, so a turned knob seemed to shift, and they had no readout to type
+ * into. Voice knobs and master volume run from 0 to 1 in percent; the tempo knob runs in BPM over the range the fine
+ * knob allows, through the page's `dm808-tempo` scale (main.tsx). VERIFIED: tests/docs/dm808.py drags, types and resets
+ * dials and checks that the face keeps its place while the tempo turns.
+ */
+export function Dial({ id, label, title, value, style = '', fine = 0.5 }: {
+  id: Knob | 'tempo' | 'fine'; label: string; title: string; value: number; style?: string; fine?: number;
 }) {
-  const turn = (value * 270 - 135).toFixed(2);
-  return <label class={'dial ' + style} title={title}>
-    <span class="dial-label">{label}</span>
-    <span id={'dial-' + id} class="rotary" style={'--angle:' + turn + 'deg'}>
-      <span class="scale" aria-hidden="true"></span><span class="dial-cap" aria-hidden="true"><i></i></span>
-      <input id={'control-' + id} type="range" min="0" max="1000" step="1" value={Math.round(value * 1000)}
-        aria-label={title} aria-valuetext={Math.round(value * 100) + '%'} data-dial={id} />
-    </span>
-  </label>;
+  const tempo = id === 'tempo', start = defaults();
+  const fallback = tempo ? 120 : id === 'fine' ? start.fine : INITIAL_KNOBS[id];
+  return <div class={'knob dial ' + style} title={title} data-ticks="11" data-default={String(fallback)}
+    {...(tempo ? {'data-scale':'dm808-tempo', 'data-format':'number', 'data-unit':'BPM', 'data-decimals':'1'} : {'data-format':'percent'})}>
+    <input class="knob-input" type="range" id={'control-' + id} data-dial={id} aria-label={title}
+      min={tempo ? String(bpm(0, fine)) : '0'} max={tempo ? String(bpm(1, fine)) : '1'} step={tempo ? 'any' : '0.01'}
+      value={String(tempo ? bpm(value, fine) : value)} />
+    <label class="knob-label dial-label" for={'control-' + id}>{label}</label>
+    <output class="knob-value" {...(tempo ? {id:'tempo-read'} : {})} for={'control-' + id}>
+      {tempo ? bpm(value, fine).toFixed(1) + ' BPM' : Math.round(value * 100) + '%'}</output>
+  </div>;
 }
 
 export function optionLabel(id: PanelSwitch, index: number, mode: number) {
   return id === 'instrument' && mode >= 4 ? `Track ${index+1}` : OPTIONS[id][index];
 }
+/** A rotary switch is a stepped knob (one mark per position) over a select that names the position: the knob turns
+ * like the dials, the select picks a position by name. Its knob writes the position's name for assistive technology
+ * through a `dm808-<switch>` format (main.tsx). */
 function ControlSelect({ id, label, settings, rotary = false }: {
   id: PanelSwitch; label: string; settings: Settings; rotary?: boolean;
 }) {
   const options = OPTIONS[id], value = settings.panel[id];
-  const turn = value / (options.length - 1) * 270 - 135;
   const caption = id === 'instrument' && settings.panel.mode >= 4 ? 'Rhythm track' : label;
-  return <label class={'selector' + (rotary ? ' rotary-selector' : '')}>
-    <span id={'label-' + id} class="selector-label">{caption}</span>
-    {rotary ? <span id={'indicator-' + id} class="rotary small" style={'--angle:' + turn + 'deg'} aria-hidden="true">
-      <span class="scale"></span><span class="dial-cap"><i></i></span>
-    </span> : null}
-    <select id={'switch-' + id} data-selector={id} aria-label={caption} value={String(value)}>
-      {options.map((_, i) => <option value={i} selected={i === value}>{optionLabel(id,i,settings.panel.mode)}</option>)}
-    </select>
-  </label>;
+  const select = <select id={'switch-' + id} data-selector={id} aria-label={caption} value={String(value)}>
+    {options.map((_, i) => <option value={i} selected={i === value}>{optionLabel(id,i,settings.panel.mode)}</option>)}
+  </select>;
+  if (!rotary) return <label class="selector"><span id={'label-' + id} class="selector-label">{caption}</span>{select}</label>;
+  return <div class="selector rotary-selector">
+    <div class="knob selector-knob" data-ticks="" data-format={'dm808-' + id} data-default={String(defaults().panel[id])}>
+      <input class="knob-input" type="range" id={'turn-' + id} data-turn={id} aria-label={caption}
+        min="0" max={String(options.length - 1)} step="1" value={String(value)} />
+      <label class="knob-label selector-label" id={'label-' + id} for={'turn-' + id}>{caption}</label>
+    </div>
+    {select}
+  </div>;
 }
 function Program({ settings: s }: { settings: Settings }) {
   return <section class="program" aria-label="Programming and tempo">
@@ -46,9 +61,8 @@ function Program({ settings: s }: { settings: Settings }) {
       <ControlSelect id="autoFill" label="Auto fill in" settings={s} rotary />
     </div>
     <div class="tempo-row">
-      <Dial id="tempo" label="Tempo" title="Tempo" value={s.tempo} style="tempo-pot" />
-      <div class="fine-column"><Dial id="fine" label="Fine" title="Tempo fine" value={s.fine} style="fine-pot" />
-        <output id="tempo-read" htmlFor="control-tempo control-fine">{bpm(s.tempo,s.fine).toFixed(1)} BPM</output></div>
+      <Dial id="tempo" label="Tempo" title="Tempo" value={s.tempo} fine={s.fine} style="tempo-pot" />
+      <Dial id="fine" label="Fine" title="Tempo fine" value={s.fine} style="fine-pot" />
     </div>
   </section>;
 }

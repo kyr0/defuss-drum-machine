@@ -18,6 +18,20 @@ function savedSettings() {
   catch { return defaults(); }
 }
 const settings = savedSettings();
+// The panel's knobs are defuss-shadcn's (panel.tsx Dial), whose scripts register on ddf$.defussGlobals() (VERIFIED: a
+// probe on the 909 page found the components there, not on the df$ global). The tempo knob runs in BPM along the tempo
+// pot's curve at the fine knob's setting; each rotary switch writes its position's name. A page without the knob
+// script stops here instead of showing knobs that do not turn.
+type KnobRegistry = {
+  scale(name: string, scale: {value(position: number): number; position(value: number): number}): void;
+  format(name: string, format: (value: number) => string): void;
+};
+const knobs = (globalThis as {ddf$?: {defussGlobals(): {knob?: KnobRegistry}}}).ddf$?.defussGlobals().knob;
+if (!knobs) throw new Error('The knob component did not load');
+knobs.scale('dm808-tempo', {value: position => bpm(position, settings.fine), position: speed => tempoFor(speed, settings.fine)});
+const nameSwitch = (name: 'mode' | 'instrument' | 'autoFill') =>
+  knobs.format('dm808-' + name, position => optionLabel(name, position, settings.panel.mode));
+(['mode', 'instrument', 'autoFill'] as const).forEach(nameSwitch);
 morph(df$<HTMLElement>('#dm808-root').get(0)!, <Panel settings={settings} />);
 let saveTimer = 0;
 function writeSettings() {
@@ -111,12 +125,14 @@ function setSelector(name: PanelSwitch, value: number) {
     if (previous > 2 && value <= 2) settings.editSlot = settings.basic;
     const caption = value >= 4 ? 'Rhythm track' : 'Instrument select';
     df$('#label-instrument').text(caption);
+    df$('#turn-instrument').attr('aria-label', caption);
+    nameSwitch('instrument');
     const select = df$('#switch-instrument');
     select.morph(OPTIONS.instrument.map((_,i) => <option value={i}>{optionLabel('instrument',i,value)}</option>));
     select.val(String(settings.panel.instrument)).attr('aria-label',caption);
   }
+  showKnob(knobInput('turn-' + name), value);
   if (name === 'mode' || name === 'instrument' || name === 'autoFill') {
-    df$('#indicator-' + name).css('--angle', (value/(OPTIONS[name].length-1)*270-135) + 'deg');
     if (name === 'instrument') df$<HTMLButtonElement>('[data-instrument]').each(function() {
       const key = df$(this);
       key.attr('aria-pressed', String(Number(key.data('instrument')) === value));
@@ -129,6 +145,9 @@ function setSelector(name: PanelSwitch, value: number) {
 df$<HTMLSelectElement>('select[data-selector]').on('change', function() {
   const select = df$(this);
   setSelector(select.data('selector') as PanelSwitch, Number(select.val()));
+});
+df$<HTMLInputElement>('input[data-turn]').on('input', function() {
+  if (!echo) setSelector(this.dataset.turn as PanelSwitch, Number(this.value));
 });
 function setSwitch(name: Switch, on: boolean) {
   if (settings.switches[name] === on) return;
@@ -184,24 +203,35 @@ df$('#midi-in').on('click', () => attempt(Promise.all([midiIn.connect(), audio.p
 })));
 
 type DialId = Knob | 'tempo' | 'fine';
-const initial = defaults();
-function readDial(id: DialId, from = settings) { return id === 'tempo' || id === 'fine' ? from[id] : from.knobs[id]; }
-function setDial(id: DialId, fraction: number) {
+function readDial(id: DialId) { return id === 'tempo' || id === 'fine' ? settings[id] : settings.knobs[id]; }
+// True while the page writes a knob: the knob redraws from its input's input event, which is then not the player's.
+let echo = false;
+function knobInput(id: string) { return df$<HTMLInputElement>('#' + id).get(0); }
+/** Shows `value`, in the knob's units, on the knob of `input`. */
+function showKnob(input: HTMLInputElement | undefined, value: number) {
+  if (!input) return;
+  echo = true;
+  input.value = String(value);
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+  echo = false;
+}
+/** Sets a dial from 0 to 1 (the tempo dial's position, not its BPM) and sends it; `turned` when its own knob moved. */
+function setDial(id: DialId, fraction: number, turned = false) {
   const value = Math.max(0, Math.min(1,fraction));
   if (readDial(id) === value) return;
-  let spoken = Math.round(value*100) + '%';
   if (id === 'tempo' || id === 'fine') {
     settings[id] = value;
-    const speed = bpm(settings.tempo,settings.fine);
-    spoken = speed.toFixed(1) + ' BPM';
-    df$('#tempo-read').text(spoken);
+    const speed = bpm(settings.tempo,settings.fine), tempo = knobInput('control-tempo');
+    // The fine knob moves the whole tempo range; the tempo knob keeps its position, so its BPM changes.
+    if (id === 'fine' && tempo) { tempo.min = String(bpm(0,settings.fine)); tempo.max = String(bpm(1,settings.fine)); }
+    if (!turned || id === 'fine') showKnob(tempo, speed);
+    if (!turned && id === 'fine') showKnob(knobInput('control-fine'), value);
     attempt(audio.send({type:'panel',name:'tempo',value:speed}));
   } else {
     settings.knobs[id] = value;
+    if (!turned) showKnob(knobInput('control-' + id), value);
     attempt(audio.send({type:'knob',knob:id,value}));
   }
-  df$('#dial-' + id).css('--angle', (value*270-135).toFixed(2) + 'deg');
-  df$('#control-' + id).val(String(Math.round(value*1000))).attr('aria-valuetext',spoken);
   saveSettings();
   kitState();
 }
@@ -269,26 +299,11 @@ df$('#save-dialog form').on('submit', (event: SubmitEvent) => {
   saveSettings();
   listKits();
 });
-let drag: {pointerId:number; id:DialId; value:number; x:number; y:number} | undefined;
-const dials = df$<HTMLInputElement>('input[data-dial]');
-dials.on('input',function() {
-  const input = df$(this);
-  setDial(input.data('dial') as DialId, Number(input.val())/1000);
-}).on('pointerdown',function(event) {
-  if (event.button !== 0 || drag) return;
-  event.preventDefault();
-  this.focus({preventScroll:true});
-  this.setPointerCapture(event.pointerId);
-  const id = df$(this).data('dial') as DialId;
-  drag = {pointerId:event.pointerId,id,value:readDial(id),x:event.clientX,y:event.clientY};
-}).on('dblclick',function(event) {
-  event.preventDefault();
-  const id = df$(this).data('dial') as DialId;
-  setDial(id,readDial(id,initial));
-});
-df$(window).on('pointermove',event => {
-  if (!drag || drag.pointerId !== event.pointerId) return;
-  setDial(drag.id,drag.value + (drag.y-event.clientY+event.clientX-drag.x)/(event.shiftKey ? 640 : 145));
+// A turned, typed or reset knob: its value is in the knob's units (BPM for the tempo knob).
+df$<HTMLInputElement>('input[data-dial]').on('input', function() {
+  if (echo) return;
+  const id = this.dataset.dial as DialId, value = Number(this.value);
+  setDial(id, id === 'tempo' ? tempoFor(value, settings.fine) : value, true);
 });
 
 type Contact = number | 'clear' | 'fill';
@@ -363,11 +378,9 @@ matrixButtons.on('pointerdown',function(event) {
   press(key,source); release(source);
 });
 function endPointer(event: PointerEvent) {
-  if (drag?.pointerId === event.pointerId) drag = undefined;
   release('pointer' + event.pointerId);
 }
 df$(window).on('pointerup',endPointer).on('pointercancel',endPointer).on('blur', () => {
-  drag = undefined;
   for (const id of Array.from(strokes.keys())) release(id);
 });
 const KEY_CODES = ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8',

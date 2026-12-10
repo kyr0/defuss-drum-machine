@@ -20,11 +20,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:pump comment; ARCH.md:Why this design learn=none: claim narrowed to evidence
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:mixRecordings comment learn=none: comment-only change
 2026-12-05T23:20:32Z s=c681ae8c FINDING docs/patterns.js:K3 comment learn=none: comment fix
-2026-12-06T11:37:37Z s=c681ae8c FAIL package
-2026-12-06T11:55:31Z s=c681ae8c FAIL tests.e2e.1
-2026-12-06T12:19:08Z s=c681ae8c DONE fp=9df9d0ef6979 cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,README.md(+34)
-2026-12-06T12:19:08Z s=c681ae8c FINDING docs/mic.js:connect|docs/app.js:placeTap learn=test: tests/docs/browser.py asserts the recorded steps equal the fake phrase's 16th rhythm under one rotation plus the step set before; ARCH.md records why the contex
-2026-12-06T12:19:08Z s=c681ae8c FINDING tests/docs/browser.py:panel Record learn=test: deterministic fixture instead of a looping assumption
 2026-12-06T12:19:08Z s=c681ae8c FINDING docs/app.js:placeTap learn=test: additive recording is asserted (the step set before stays)
 2026-12-06T12:19:08Z s=c681ae8c FINDING docs/app.js:Space listener|pause() learn=test: tests/docs/browser.py checks Pause label, delay readout, Space with a focused step key and select, and resume on the next step
 2026-12-06T12:19:08Z s=c681ae8c FINDING engines/*.wasm learn=memory: CLI_GIST VERIFIED[wasm@macOS]; VERIFICATION.md documents the rebuild result
@@ -106,3 +101,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-10T17:17:03Z s=09e1170d FINDING docs/shared/presets.tsx:confirmSound learn=test: tests/docs/browser.py and tests/docs/dm808.py choose a pattern of another style right after Keep my sound and assert no new question and the same sound; Escape 
 2026-12-10T17:17:03Z s=09e1170d FINDING docs/dm808/panel.css:button base rules learn=none: a style regression is visible in the screenshot review, not mechanically checkable here without pinning computed values
 2026-12-10T17:19:33Z s=09e1170d DONE fp=6e9ac17de0c3 cov=79.6% paths=ARCH.md,DM808.md,Makefile,README.md(+109)
+2026-12-10T17:46:31Z s=09e1170d FAIL tests.e2e.1
+2026-12-10T17:53:40Z s=09e1170d DONE fp=082a801c96f0 cov=79.6% paths=ARCH.md,DM808.md,Makefile,README.md(+109)
+2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.tsx:Dial, ControlSelect + docs/dm808/panel.css (.rotary, .dial-cap) learn=test: tests/docs/dm808.py drags the mode knob, asserts the tempo face's box is unchanged while turning, types tempo, fine and a voice value into readouts, checks the 
+2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.css:.knob .knob-value learn=test: tests/docs/dm808.py double-clicks the tempo, fine and voice readouts, which needs a visible box.
+2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.css:@media(max-width:760px) .voice-strip rows learn=none: visual layout checked by screenshots; a pixel assertion would pin one browser's font metrics

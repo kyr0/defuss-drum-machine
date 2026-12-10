@@ -193,6 +193,46 @@ def main():
                 matrix["stock"] = check_matrix(page, memory)
                 page.locator("#use-free").click()
                 page.wait_for_function("/open/i.test(document.querySelector('#firmware-name').textContent)")
+            # The panel's knobs are defuss-shadcn's, as on the 909 (human report 2026-12-10: the rotary switches did not
+            # turn, the tempo knob seemed to shift while it turned, and no value could be typed in). A drag turns a rotary
+            # switch; the tempo knob's cap stays put while its pointer turns; a double click on a readout types a value in,
+            # the tempo in BPM, and the fine knob moves the tempo range while the tempo knob keeps its position; a double
+            # click on a dial resets it.
+            def drag(selector, dx):
+                page.locator(selector).scroll_into_view_if_needed()
+                box = page.locator(selector).bounding_box()
+                x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.mouse.move(x + dx, y, steps=10)
+                page.mouse.up()
+            def type_in(knob, text):
+                page.locator(knob + " .knob-value").dblclick()
+                page.locator(knob + " .knob-editor input").fill(text)
+                page.keyboard.press("Enter")
+            mode = page.locator("#switch-mode").input_value()
+            drag(".selector-knob:has(#turn-mode) .knob-dial", -60)  # left turns the switch down
+            turned = page.locator("#switch-mode").input_value()
+            assert int(turned) < int(mode), (mode, turned)
+            assert page.locator("#turn-mode").get_attribute("aria-valuetext") == page.locator("#switch-mode option:checked").text_content()
+            page.locator("#switch-mode").select_option(mode)
+            assert page.locator("#turn-mode").input_value() == mode
+            face = "() => { const r = document.querySelector('.tempo-pot .knob-face').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }"
+            position = "() => document.querySelector('.tempo-pot .knob-dial').style.getPropertyValue('--knob-p')"
+            still = page.evaluate(face)
+            drag(".tempo-pot .knob-dial", 60)
+            assert page.evaluate(face) == still and page.locator("#tempo-read").text_content() != "120.0 BPM"
+            type_in(".tempo-pot", "100")
+            page.wait_for_function("document.querySelector('#tempo-read').textContent === '100.0 BPM'")
+            at = page.evaluate(position)
+            type_in(".fine-pot", "80")
+            page.wait_for_function("parseFloat(document.querySelector('#tempo-read').textContent) > 100.5")
+            assert page.locator(".fine-pot .knob-value").text_content() == "80%" and page.evaluate(position) == at
+            page.locator(".fine-pot .knob-dial").dblclick()
+            page.locator(".tempo-pot .knob-dial").dblclick()
+            page.wait_for_function("document.querySelector('#tempo-read').textContent === '120.0 BPM'")
+            assert page.locator(".fine-pot .knob-value").text_content() == "50%"
+
             # Sound presets in the crown, as on the 909: choosing one sets the voice knobs; a changed knob lights Save,
             # which stores a user preset that heads the list and survives a reload.
             options = page.evaluate("[...document.querySelectorAll('#kit optgroup')].map(g => [g.label, g.children.length])")
@@ -203,13 +243,12 @@ def main():
             assert len(styles) == 9 and set(styles) <= {group for group, _ in options}, styles
             dial = "id => +document.querySelector('#control-' + id).value"
             page.locator("#kit").select_option(label="Long boom")
-            assert page.evaluate(dial, "bdDecay") == 950 and page.evaluate(dial, "sdSnappy") == 500
+            assert page.evaluate(dial, "bdDecay") == 0.95 and page.evaluate(dial, "sdSnappy") == 0.5
             assert page.locator("#kit-save").is_disabled()
             page.locator("#kit-next").click()
             assert page.locator("#kit option:checked").text_content() == "Dusty"
-            assert page.evaluate(dial, "bdTone") == 200
-            page.evaluate("""() => { const i = document.querySelector('#control-bdTone'); i.value = 640;
-              i.dispatchEvent(new Event('input', {bubbles: true})); }""")
+            assert page.evaluate(dial, "bdTone") == 0.2
+            type_in(".knob:has(#control-bdTone)", "64")
             assert page.locator("#kit-save").is_enabled()
             page.locator("#kit-save").click()
             page.locator("#save-name").fill("My dusty")
@@ -220,7 +259,7 @@ def main():
             page.reload()
             page.locator("#power").wait_for()
             assert page.locator("#kit option:checked").text_content() == "My dusty"
-            assert page.evaluate(dial, "bdTone") == 640
+            assert page.evaluate(dial, "bdTone") == 0.64
 
             # Full Pattern: every instrument of the selected rhythm, read from the battery RAM; a click writes a step.
             page.wait_for_function("document.querySelectorAll('#full-grid .full-name').length === 12")
@@ -336,7 +375,7 @@ def main():
             assert page.evaluate(kit) == "Long boom"  # Boom bap, a hip-hop pattern, chose the first hip-hop preset
             choose("13 · Trap")
             assert page.evaluate(kit) == "Trap long kick" and not page.evaluate(asking)
-            turn = """() => { const i = document.querySelector('#control-bdTone'); i.value = 640;
+            turn = """() => { const i = document.querySelector('#control-bdTone'); i.value = 0.64;
               i.dispatchEvent(new Event('input', {bubbles: true})); }"""
             page.evaluate(turn)
             choose("07 · Boom bap")
@@ -345,7 +384,7 @@ def main():
             page.keyboard.press("Escape")
             assert page.evaluate(asking)
             page.get_by_role("button", name="Keep my sound", exact=True).click()
-            assert not page.evaluate(asking) and page.evaluate(kit) == "Trap long kick" and page.evaluate(dial, "bdTone") == 640
+            assert not page.evaluate(asking) and page.evaluate(kit) == "Trap long kick" and page.evaluate(dial, "bdTone") == 0.64
             choose("05 · Electro toms")  # kept: no question, no new sound
             assert not page.evaluate(asking) and page.evaluate(kit) == "Trap long kick"
             page.locator("#kit").select_option(label="Long boom")
