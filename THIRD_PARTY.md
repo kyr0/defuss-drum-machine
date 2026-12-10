@@ -25,3 +25,13 @@ Program and sample ROM images are separate inputs. The WAV example is the output
 ## Tabletop input recordings
 
 The six recordings under `tests/tapping/` use the authors' CC0 dedications. The fixtures are mono, 24 kHz PCM16 decodes of the public high-quality previews. `tap-example.wav` uses Churrumaki's desk strikes mixed into Félix Blume's room tone at programmed times. The source selection, trims and annotation conventions are listed in [the fixture notes](./tests/tapping/RECORDINGS.md).
+
+## DM-808 hardware and controller
+
+The 808 board uses Lemus commit `295a68f5f30896d67d532f4cdf606d0aaae00189`. The unmodified, verifiable C++ sources and circuit descriptions are in `vendor/lemus808/core`. The NEC µCOM-43 core derives from hap's BSD-3-Clause MAME CPU. The repository includes Lemus's full AGPL and upstream notices. Native board glue, Wasm targets and the replacement speed setting are in `native/dm808` and `scripts/build-808.py`. [Provenance](vendor/lemus808/PROVENANCE.md)
+
+The independently authored assembly program, assembler and corresponding binary in `engines/dm808-free.bin` are AGPL-3.0-only. SuperOS-808 targets a replacement AVR controller. The standalone disassembler adapts hap's BSD-3-Clause MAME encoding tables. [Firmware](firmware/dm808/README.md) · [Disassembler source and notice](vendor/mame-ucom4-disasm/README.md) · [SuperOS-808](https://github.com/bjornlustic/SuperOS-808/tree/60ea50c5f1a7d213af583c7607faca4845b3c6e6)
+
+Michael Fischer's 116 individual 808 recordings and the sound pack's metadata are included with the supplied CC0-1.0 dedication. The reference audio is used for measurement and listening. The running 808 synthesizes sound through its voice circuits. [Recordist's notes](samples/dm808/README.md) · [CC0 dedication](samples/dm808/LICENSE)
+
+The panel bundles contain `defuss-morph` 0.3.1 and `defuss-query` 0.2.1, both MIT. Their licenses accompany each distribution. The 808 panel is drawn from TSX and CSS. Both pages load defuss-shadcn 0.10.2 (MIT) from `docs/vendor/shadcn/`, which embeds `defuss-morph` and `defuss-query` 0.2.0; the 808 page uses only its button and alert dialog. Its license is `docs/vendor/licenses/defuss-shadcn.txt` and its notice `docs/vendor/shadcn/NOTICE.txt`. [Morph license](vendor/runtime-licenses/defuss-morph.txt) · [Query license](vendor/runtime-licenses/defuss-query.txt)

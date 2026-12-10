@@ -9,7 +9,7 @@ Usage: python3 tests/docs/browser.py [output-dir]   (needs `make docs` first; wr
 from pathlib import Path
 from array import array
 import json, math, os, shutil, subprocess, sys, tempfile, wave
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 root = Path(__file__).resolve().parents[2]
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -74,9 +74,21 @@ def row(page, name):
     )
 
 
+DROP = """async ([selector, url, name]) => {
+  const bytes = await (await fetch(url)).arrayBuffer();
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([bytes], name, {type: 'audio/wav'}));
+  const target = document.querySelector(selector);
+  for (const type of ['dragenter', 'dragover', 'drop'])
+    target.dispatchEvent(new DragEvent(type, {bubbles: true, cancelable: true, dataTransfer: transfer}));
+  const buffer = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.slice(0));
+  return buffer.duration;
+}"""
+
+
 with tempfile.TemporaryDirectory() as tmp:
-    mic, take = Path(tmp) / "mic.wav", Path(tmp) / "take.wav"
-    subprocess.run(["node", root / "tests/tapping/make-browser-audio.mjs", mic, take], check=True)
+    mic, take, overdub = Path(tmp) / "mic.wav", Path(tmp) / "take.wav", Path(tmp) / "overdub.wav"
+    subprocess.run(["node", root / "tests/tapping/make-browser-audio.mjs", mic, take, overdub], check=True)
     server = subprocess.Popen(["node", root / "scripts/serve.mjs", "docs"], cwd=root,
                               env={**os.environ, "PORT": "0"}, stdout=subprocess.PIPE, text=True)
     try:
@@ -93,6 +105,24 @@ with tempfile.TemporaryDirectory() as tmp:
             page.set_default_timeout(15000)
             page.add_init_script("""const gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
               navigator.mediaDevices.getUserMedia=async o=>{const s=await gum(o);window.micOpened=performance.now();return s;};""")
+            # Keep the real microphone track, resampler, capture worklet and FFT. Expose its physical
+            # graph input so a recorded tabletop phrase can be played in sync with the *running* grid.
+            # An independently started file can land exactly halfway between steps. Then small clock
+            # differences legitimately quantize identical intervals to opposite sides of the tie.
+            page.route("**/__tabletop-take.wav", lambda route: route.fulfill(path=overdub, content_type="audio/wav"))
+            page.add_init_script("""(() => {
+              const connect = MediaStreamAudioSourceNode.prototype.connect;
+              MediaStreamAudioSourceNode.prototype.connect = function(destination, ...args) {
+                window.tabletopInput = destination;
+                return connect.call(this, destination, ...args);
+              };
+            })();""")
+            # Records each AudioBufferSourceNode start with its buffer's length, to see dropped samples play.
+            page.add_init_script("""(() => { window.sampleStarts = [];
+              const start = AudioBufferSourceNode.prototype.start;
+              AudioBufferSourceNode.prototype.start = function(...args) {
+                window.sampleStarts.push(this.buffer ? this.buffer.length / this.buffer.sampleRate : 0);
+                return start.apply(this, args); }; })();""")
             # Chromium has no fake MIDI device (as it has --use-fake-device-for-media-stream for audio), so this stands
             # in for one connected input; window.fakeMidi(bytes) delivers a real MIDIMessageEvent through onmidimessage.
             page.add_init_script("""(() => {
@@ -109,6 +139,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.on("requestfailed", lambda r: errors.append("request failed: " + r.url))
             page.goto(url)
             page.wait_for_function("document.documentElement.dataset.ready !== undefined")
+            assert page.locator("#dm-latency").input_value() == "1024"  # fresh profile, before audio can adapt
             assert page.evaluate("crossOriginIsolated")
             built = page.evaluate("""() => ({knobs: document.querySelectorAll('.knob[data-init]').length,
               instruments: document.querySelectorAll('#dm-inst .toggle').length,
@@ -139,6 +170,10 @@ with tempfile.TemporaryDirectory() as tmp:
             # Sound presets: the chooser in the plate header sets every voice knob (unlisted ones to power-on) and leaves
             # the master volume alone; its caret buttons wrap.
             kits = page.locator("#dm-kit option").count()
+            # Every pattern style has sound presets under its own name (human request 2026-12-10).
+            labels = "id => [...document.querySelectorAll(id + ' optgroup')].map(g => g.label)"
+            styles, kit_groups = page.evaluate(labels, "#dm-pat"), page.evaluate(labels, "#dm-kit")
+            assert len(styles) == 18 and set(styles) <= set(kit_groups), (styles, kit_groups)
             volume = page.locator("#dm-volume").input_value()
             page.locator("#dm-kit").select_option(label="Schranz tight")
             knobs = page.evaluate("Object.fromEntries([...document.querySelectorAll('.knob-input[data-knob]')].map(i => [i.dataset.knob, Number(i.value)]))")
@@ -175,6 +210,37 @@ with tempfile.TemporaryDirectory() as tmp:
             assert row(page, "Low tom") == [15], row(page, "Low tom")
             page.locator("#dm-pat").select_option("0")
             assert float(page.locator("#dm-tempo").input_value()) == 138
+            # A factory pattern brings its style's sound preset (human request 2026-12-10): the chosen one stays when it
+            # has the pattern's style, else the style's first preset replaces it. After a knob change defuss-shadcn's
+            # alert dialog asks first and Escape does not close it; "Keep my sound" keeps the sound for the next
+            # patterns until a sound preset is chosen, "Use …" replaces it.
+            kit = "document.querySelector('#dm-kit option:checked').textContent"
+            confirm = page.locator("#sound-confirm")
+            asking = "document.querySelector('#sound-confirm').open"  # it fades out for 0.2 s after closing
+            assert page.evaluate(kit) == "Classic trance"
+            preset(page, "Goa gallop")
+            assert page.evaluate(kit) == "Psy trance tight" and not page.evaluate(asking)
+            page.locator("#k-bdDecay").focus()
+            page.keyboard.press("ArrowUp")
+            turned = page.locator("#k-bdDecay").input_value()
+            preset(page, "Detroit four")
+            confirm.wait_for(state="visible")
+            assert "“Detroit low kick”" in confirm.text_content() and "“Psy trance tight”" in confirm.text_content(), confirm.text_content()
+            page.keyboard.press("Escape")
+            assert page.evaluate(asking)
+            page.get_by_role("button", name="Keep my sound", exact=True).click()
+            assert not page.evaluate(asking) and page.evaluate(kit) == "Psy trance tight" and page.locator("#k-bdDecay").input_value() == turned
+            preset(page, "Gabber four")  # kept: no question, no new sound
+            assert not page.evaluate(asking) and page.evaluate(kit) == "Psy trance tight"
+            page.locator("#dm-kit").select_option(label="Schranz tight")
+            page.locator("#k-bdDecay").focus()
+            page.keyboard.press("ArrowUp")
+            preset(page, "Detroit four")
+            confirm.wait_for(state="visible")
+            page.get_by_role("button", name="Use Detroit low kick", exact=True).click()
+            assert not page.evaluate(asking) and page.evaluate(kit) == "Detroit low kick" and page.locator("#dm-kit-save").is_disabled()
+            page.locator("#dm-pat").select_option("0")  # unchanged knobs: the style's preset without a question
+            assert not page.evaluate(asking) and page.evaluate(kit) == "Classic trance"
 
             # Saving (human request 2026-12-06): a turned knob lights the save key beside the sound preset chooser, an
             # edited pattern lights Save in the transport. The name dialog stores the preset on this device under
@@ -226,11 +292,15 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function(r"/^\d+(\.\d+)? kHz · signal chain delay \d+\.\d ms$/.test(document.querySelector('#dm-engine').textContent)")
             delay = float(page.locator("#dm-engine").text_content().split()[-2])
             assert 1 < delay < 1000, delay
-            # The ring's share never exceeds its capacity: the default Latency is Low, 1,024 frames.
-            assert page.locator("#dm-latency").input_value() == "1024"
-            rate_khz = float(page.locator("#dm-engine").text_content().split()[0])
-            ring_ms = float(page.locator("#dm-engine").get_attribute("title").split()[2])
-            assert ring_ms <= 1024 / rate_khz + 0.05, (ring_ms, rate_khz)
+            # The audio thread may already have raised the ring capacity after a genuine underrun.
+            # Read all three values in one browser task so the delay is checked against the selected buffer.
+            capacity, rate_khz, ring_ms = page.evaluate("""() => {
+              const meter = document.querySelector('#dm-engine');
+              return [+document.querySelector('#dm-latency').value, +meter.textContent.split(' ')[0],
+                +meter.title.split(' ')[2]];
+            }""")
+            assert capacity in (1024, 2048, 4096), capacity
+            assert ring_ms <= capacity / rate_khz + 0.05, (ring_ms, rate_khz, capacity)
             # Space pauses and resumes from anywhere, even with a select focused (which neither opens nor changes);
             # Start then plays the step after the last one heard.
             keys_state = "[...document.querySelectorAll('#dm-keys button')].map(k => k.getAttribute('aria-pressed'))"
@@ -267,15 +337,46 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.locator("#dm-restart").is_hidden()
             pause(page)
 
+            # MIDI in, the default MIDI mode: General MIDI drum notes on any channel play their instruments with no
+            # setup, as from a DAW's drum track; other notes play nothing.
+            page.locator("#dm-midi-in").click()
+            page.wait_for_function("document.querySelector('#dm-midi-in .dm-midi-state').textContent === 'Test pads'")
+            assert page.locator("#dm-midi-in").get_attribute("aria-pressed") == "true"
+            flashed = "[...document.querySelectorAll('#dm-inst [data-row]')].flatMap(k => k.querySelector('.dm-led.dm-flash') ? [+k.dataset.row] : [])"
+            page.evaluate("document.querySelectorAll('#dm-inst .dm-led').forEach(l => l.classList.remove('dm-flash'))")
+            page.evaluate("fakeMidi([0x99, 60, 100])")
+            page.evaluate("fakeMidi([0x93, 40, 112]); fakeMidi([0x99, 44, 90])")  # electric snare on channel 4, pedal hat
+            page.wait_for_function(f"{flashed}.length === 2")
+            assert page.evaluate(flashed) == [1, 7], page.evaluate(flashed)
+            page.wait_for_function("+document.querySelector('#dm-out meter').value > -40")
+
+            # A WAV dropped on an instrument key replaces that row's sound on this device: the sequencer plays the
+            # file (one AudioBufferSourceNode start per kick), the key and pad are marked, and the list resets it.
+            seconds = page.evaluate(DROP, ["#dm-inst [data-row='0']", "./lib/samples/dm808/bd8/BD5050.WAV", "my-kick.wav"])
+            page.wait_for_function("document.querySelector(\"#dm-inst [data-row='0']\").hasAttribute('data-user')")
+            assert "my-kick.wav" in page.locator("#dm-samples").text_content()
+            assert page.locator(".dm-pad[data-row='0']").get_attribute("data-user") == ""
+            page.locator("#dm-pat").select_option(index=0)
+            page.evaluate("window.sampleStarts = []")
+            page.locator("#dm-start").click()
+            page.wait_for_function("d => window.sampleStarts.filter(s => Math.abs(s - d) < 0.01).length >= 2", arg=seconds)
+            pause(page)
+            page.locator("#dm-samples [data-reset='0']").click()
+            page.wait_for_function("!document.querySelector(\"#dm-inst [data-row='0']\").hasAttribute('data-user')")
+
             # Tap-to-program inside Record's dialog: open the microphone, measure the room, learn eight taps, record.
             # Taps go into the selected instrument while the pattern plays, on top of the steps it has. The fake
-            # microphone (tests/tapping/make-browser-audio.mjs) plays eight training taps from 4.35 s and its phrase at
-            # 12.6 s and again at 20 s; the phrase is 120 BPM, so the machine plays at 120 and records the second one.
+            # microphone plays eight training taps from 4.35 s and the earlier phrase ends by 17 s.
+            # Once armed, play the recorded contacts at 120 BPM from a visible transport step.
             def at(t):
                 page.wait_for_function("t => performance.now() - window.micOpened >= t", arg=t * 1000, timeout=60_000)
 
             page.evaluate("""v => { const t = document.querySelector('#dm-tempo'); t.value = v;
               t.dispatchEvent(new Event('input', {bubbles: true})); }""", "120")
+            # This take checks nearest-step placement against a fixed microphone recording. A larger
+            # ring keeps an adaptive transport restart from changing its grid phase during the take.
+            # The separate underrun test below explicitly exercises the low-latency recovery path.
+            page.locator("#dm-latency").select_option("4096")
             page.locator("#dm-inst [data-row='5']").click()  # Rim shot
             page.locator("#dm-clear").click()
             page.locator("#dm-keys button").nth(0).click()
@@ -310,7 +411,25 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function("document.querySelector('#dm-rec').getAttribute('aria-pressed') === 'true'")
             assert page.locator("#dm-rec-dialog").get_attribute("open") is None
             page.wait_for_function("document.querySelector('#dm-start').textContent.trim() === 'Pause'")  # it plays
-            at(24.5)
+            page.evaluate("""async () => {
+              const input = window.tabletopInput, ctx = input.context;
+              const response = await fetch('/__tabletop-take.wav');
+              const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+              const source = new AudioBufferSourceNode(ctx, {buffer});
+              source.connect(input);
+              await new Promise((resolve, reject) => {
+                const timer = setTimeout(() => { observer.disconnect(); reject(Error('Step clock stalled')); }, 4000);
+                const observer = new MutationObserver(() => {
+                  observer.disconnect(); clearTimeout(timer);
+                  // The first recorded transient is 0.6 s into the WAV. With this 0.4 s lead it lands
+                  // exactly two quarter notes after the displayed step, away from a rounding boundary.
+                  source.onended = resolve;
+                  source.start(ctx.currentTime + 0.4);
+                });
+                observer.observe(document.querySelector('#dm-lcd-step'), {childList:true, characterData:true, subtree:true});
+              });
+              source.disconnect();
+            }""")
             recorded = row(page, "Rim shot")
             page.locator("#dm-rec").click()  # while recording, Record stops it without the dialog
             assert page.locator("#dm-rec").get_attribute("aria-pressed") == "false"
@@ -332,7 +451,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.get_by_role("button", name="Turn off microphone").count() == 0
             assert page.locator("#tap-forget").text_content() == "Recalibrate"
             page.locator("#tap-forget").click()
-            page.wait_for_function("document.querySelector('#tap-cal').textContent === 'room measured'")
+            try:
+                page.wait_for_function("document.querySelector('#tap-cal').textContent === 'room measured'")
+            except PlaywrightTimeoutError as exc:
+                raise AssertionError("Room recalibration: " + page.locator("#tap-status").inner_text()) from exc
             assert page.locator("#dm-rec-tap-view [data-start]").is_disabled()
             page.locator("#dm-rec-tap-view [data-back]").click()
             assert page.locator("#dm-perm-mic").text_content() == "allowed"

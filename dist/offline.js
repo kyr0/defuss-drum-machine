@@ -1,7 +1,7 @@
 import { openCore } from "./wasm.js";
 import { ThreadInitError } from "./threads.js";
 import { frameNumber, KNOBS, PANEL_KEYS, } from "./types.js";
-export { NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
+export { GM909, NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
 const maxEvents = 32768, maxQueueBytes = 2 ** 20;
 function copyEvent(e, firmware) {
     const frame = frameNumber(e.frame);
@@ -208,3 +208,4 @@ export class OfflineDrumMachine {
         }
     }
 }
+export { Offline808 } from "./dm808-offline.js";

@@ -1,0 +1,164 @@
+{
+  "engine": "dm808-simd.wasm",
+  "oversampling": "reference",
+  "wasm_sha256": "99233c3f8917bb49212dc8ca52326658f9855ceb99f1134b19f81cff754c8e7b",
+  "source": "https://www.florian-anwander.de/roland_tr808/roland_TR-808_service-manual.pdf#page=14",
+  "frequency": [
+    {
+      "file": "bd8/BD5050.WAV",
+      "printed_hz": 56,
+      "model_hz": 52.27544,
+      "measured_unit_hz": 53.32787
+    },
+    {
+      "file": "sd8/SD5050.WAV",
+      "printed_hz": 238,
+      "model_hz": 172.99889,
+      "measured_unit_hz": 172.02338
+    },
+    {
+      "file": "lt8/LT00.WAV",
+      "printed_hz": 80,
+      "model_hz": 81.48967,
+      "measured_unit_hz": 81.71569
+    },
+    {
+      "file": "lt8/LT10.WAV",
+      "printed_hz": 100,
+      "model_hz": 100.00626,
+      "measured_unit_hz": 100.87022
+    },
+    {
+      "file": "lt8/LT50.WAV",
+      "printed_hz": 90,
+      "model_hz": 88.57831,
+      "measured_unit_hz": 88.96391
+    },
+    {
+      "file": "mt8/MT00.WAV",
+      "printed_hz": 120,
+      "model_hz": 124.14083,
+      "measured_unit_hz": 124.71245
+    },
+    {
+      "file": "mt8/MT10.WAV",
+      "printed_hz": 160,
+      "model_hz": 153.85214,
+      "measured_unit_hz": 155.08192
+    },
+    {
+      "file": "mt8/MT50.WAV",
+      "printed_hz": 135,
+      "model_hz": 134.8788,
+      "measured_unit_hz": 135.48904
+    },
+    {
+      "file": "ht8/HT00.WAV",
+      "printed_hz": 165,
+      "model_hz": 171.0093,
+      "measured_unit_hz": 170.47483
+    },
+    {
+      "file": "ht8/HT10.WAV",
+      "printed_hz": 220,
+      "model_hz": 212.53887,
+      "measured_unit_hz": 213.29664
+    },
+    {
+      "file": "ht8/HT50.WAV",
+      "printed_hz": 185,
+      "model_hz": 187.57041,
+      "measured_unit_hz": 187.81623
+    },
+    {
+      "file": "lc8/LC00.WAV",
+      "printed_hz": 165,
+      "model_hz": 184.21845,
+      "measured_unit_hz": 184.73539
+    },
+    {
+      "file": "lc8/LC10.WAV",
+      "printed_hz": 220,
+      "model_hz": 225.08567,
+      "measured_unit_hz": 225.15251
+    },
+    {
+      "file": "lc8/LC50.WAV",
+      "printed_hz": 185,
+      "model_hz": 199.94561,
+      "measured_unit_hz": 200.51979
+    },
+    {
+      "file": "mc8/MC00.WAV",
+      "printed_hz": 250,
+      "model_hz": 258.71616,
+      "measured_unit_hz": 259.19996
+    },
+    {
+      "file": "mc8/MC10.WAV",
+      "printed_hz": 310,
+      "model_hz": 320.02015,
+      "measured_unit_hz": 319.61411
+    },
+    {
+      "file": "mc8/MC50.WAV",
+      "printed_hz": 280,
+      "model_hz": 281.12745,
+      "measured_unit_hz": 281.14166
+    },
+    {
+      "file": "hc8/HC00.WAV",
+      "printed_hz": 370,
+      "model_hz": 375.2673,
+      "measured_unit_hz": 375.17186
+    },
+    {
+      "file": "hc8/HC10.WAV",
+      "printed_hz": 455,
+      "model_hz": 465.77829,
+      "measured_unit_hz": 466.58265
+    },
+    {
+      "file": "hc8/HC50.WAV",
+      "printed_hz": 400,
+      "model_hz": 411.77073,
+      "measured_unit_hz": 412.49261
+    },
+    {
+      "file": "cl8/CL.WAV",
+      "printed_hz": 2500,
+      "model_hz": 2422.46021,
+      "measured_unit_hz": 2421.80051
+    },
+    {
+      "file": "cb8/CB.WAV",
+      "printed_hz": 540,
+      "model_hz": 558.22485,
+      "measured_unit_hz": 558.2871
+    }
+  ],
+  "bd_amplitude_vpp": {
+    "accent_min": {
+      "printed": 3.5,
+      "model": 3.8861
+    },
+    "accent_max": {
+      "printed": 10,
+      "model": 12.23617
+    }
+  },
+  "bd_decay_ms": {
+    "short": {
+      "printed": 50,
+      "model": 47.8458
+    },
+    "mid": {
+      "printed": 300,
+      "model": 337.18821
+    },
+    "long": {
+      "printed": 800,
+      "model": 1308.97959
+    }
+  }
+}

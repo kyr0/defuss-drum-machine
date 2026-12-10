@@ -1,7 +1,7 @@
 {
   "name": "defuss-drum-machine",
-  "version": "0.2.0",
-  "description": "DM-909: a 909 drum machine circuit emulation in WebAssembly, with calibrated microphone tap-to-program beat composition",
+  "version": "0.3.0",
+  "description": "DM-808 and DM-909 drum machine circuit emulation in WebAssembly, with live and offline rendering and calibrated microphone tap composition",
   "type": "module",
   "packageManager": "bun@1.4.3",
   "license": "AGPL-3.0-only",
@@ -23,6 +23,10 @@
     "./tapping": {
       "types": "./dist/tapping.d.ts",
       "import": "./dist/tapping.js"
+    },
+    "./dm808": {
+      "types": "./dist/dm808.d.ts",
+      "import": "./dist/dm808.js"
     }
   },
   "files": [
@@ -40,17 +44,38 @@
     "LICENSE",
     "THIRD_PARTY.md",
     "VERIFICATION.md",
-    "TAPPING.md"
+    "TAPPING.md",
+    "firmware/dm808",
+    "DM808.md",
+    "samples/dm808",
+    "evidence/dm808",
+    "docs/shared",
+    "docs/dm808",
+    "docs/dm909",
+    "docs/index.html",
+    "docs/site.css",
+    "docs/kits.js",
+    "docs/patterns.js",
+    "docs/samples.js",
+    "docs/vendor",
+    "docs/coi.js",
+    "Makefile",
+    "bun.lock",
+    "tsconfig.ui.json"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "build:wasm": "python3 scripts/build.py simd scalar parallel && python3 scripts/build-tap.py",
-    "test": "node --test tests/*.test.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/build-ui.mjs demo",
+    "build:wasm": "python3 scripts/build.py simd scalar parallel && python3 scripts/build-tap.py && python3 firmware/dm808/build.py && python3 scripts/build-808.py",
+    "test": "node --test tests/*.test.mjs && python3 tests/disassemble808_test.py",
     "bench": "node scripts/bench.mjs",
     "demo": "node scripts/serve.mjs",
-    "bench:tapping": "node tests/tapping/evaluate.mjs"
+    "bench:tapping": "node tests/tapping/evaluate.mjs",
+    "build:ui": "node scripts/build-ui.mjs"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "defuss-morph": "0.3.1",
+    "defuss-query": "0.2.1",
+    "esbuild": "0.28.2"
   }
 }

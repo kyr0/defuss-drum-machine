@@ -1,3 +1,4 @@
+import { compileAsset, supportsSimd } from "./wasm-assets.js";
 import {
   ROM_SPECS,
   romHash,
@@ -27,70 +28,6 @@ export interface Core {
   dm_led(i: number): number;
   dm_writes(): number;
 }
-const simdProbe = Uint8Array.of(
-  0,
-  97,
-  115,
-  109,
-  1,
-  0,
-  0,
-  0,
-  1,
-  5,
-  1,
-  96,
-  0,
-  1,
-  123,
-  3,
-  2,
-  1,
-  0,
-  10,
-  22,
-  1,
-  20,
-  0,
-  253,
-  12,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  11,
-);
-const compiled = new Map<string, Promise<WebAssembly.Module>>();
-
-async function compile(url: URL): Promise<WebAssembly.Module> {
-  if (url.protocol === "file:") {
-    // Node's fetch does not handle file: package assets.
-    const nodeFs = "node:fs/promises";
-    const { readFile } = await import(nodeFs);
-    return WebAssembly.compile(await readFile(url));
-  }
-  const response = await fetch(url);
-  if (!response.ok)
-    throw new Error("Cannot load " + url + " (HTTP " + response.status + ")");
-  if (
-    response.headers.get("content-type")?.split(";")[0] === "application/wasm"
-  )
-    return WebAssembly.compileStreaming(response);
-  return WebAssembly.compile(await response.arrayBuffer());
-}
-
 // A WASI reactor with an empty environment and no preopened directories. The netlists are embedded.
 export function wasi(
   getMemory: () => ArrayBufferLike,
@@ -155,7 +92,7 @@ export function wasi(
       return 0;
     },
     proc_exit(code: number) {
-      throw new Error("DM-909 reactor exited with code " + code);
+      throw new Error("Wasm reactor exited with code " + code);
     },
   };
 }
@@ -171,7 +108,7 @@ export async function openCore(rate: number, options: EngineOptions) {
     throw new RangeError("Unknown oversampling mode");
   const variant: Variant =
     options.variant === "auto" || options.variant === undefined
-      ? WebAssembly.validate(simdProbe)
+      ? supportsSimd()
         ? "simd"
         : "scalar"
       : options.variant;
@@ -207,15 +144,7 @@ export async function openCore(rate: number, options: EngineOptions) {
   if (options.ram && options.ram.length !== 8192)
     throw new RangeError("Battery RAM requires 8192 bytes");
   parts.push(options.ram && new Uint8Array(options.ram));
-  let pending = compiled.get(url.href);
-  if (!pending) {
-    pending = compile(url).catch((e) => {
-      compiled.delete(url.href);
-      throw e;
-    });
-    compiled.set(url.href, pending);
-  }
-  const module = await pending;
+  const module = await compileAsset(url);
   const pool = variant === "parallel" ? await makeThreads(module) : undefined;
   let core: Core;
   const imports: WebAssembly.Imports = {

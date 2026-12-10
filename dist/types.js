@@ -111,6 +111,14 @@ export const NOTES = {
     crash: 49,
     ride: 51,
 };
+/** General MIDI percussion notes that voice mode (no firmware ROM) plays, by instrument. Note-on on any channel;
+ * velocity sets the accent level. The same table as the engine's (native/engine.cpp). VERIFIED: tests/midi.test.mjs
+ * renders every note here identical to the instrument's canonical note in NOTES. */
+export const GM909 = {
+    35: "kick", 36: "kick", 37: "rim", 38: "snare", 39: "clap", 40: "snare", 41: "lowTom", 42: "closedHat",
+    43: "lowTom", 44: "closedHat", 45: "midTom", 46: "openHat", 47: "midTom", 48: "highTom", 49: "crash",
+    50: "highTom", 51: "ride",
+};
 export function frameNumber(n, label = "frame") {
     if (!Number.isSafeInteger(n) || n < 0)
         throw new RangeError(label + " must be a nonnegative safe integer");

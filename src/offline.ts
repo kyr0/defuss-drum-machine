@@ -9,7 +9,7 @@ import {
   type PanelState,
   type Variant,
 } from "./types.js";
-export { NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
+export { GM909, NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
 export type {
   DrumEvent,
   EngineOptions,
@@ -244,3 +244,5 @@ export class OfflineDrumMachine {
     }
   }
 }
+export { Offline808, type OfflineOptions808 } from "./dm808-offline.js";
+export type { Event808, Command808 } from "./dm808-types.js";

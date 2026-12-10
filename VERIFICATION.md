@@ -1,4 +1,16 @@
-# DM-909 rendering verification
+# Drum-machine verification
+
+## DM-808
+
+The shipped open ROM reassembles to exactly 2,048 bytes. Digital tests clock the emulated CPU at its hardware rate and observe the instrument latches, multiplexed LEDs, write-protect switch and battery RAM. The independent stock-ROM run verified 22 full RAM snapshots and bidirectional playback through track ends, continuation and wrap. The browser test drives a physical step key, downloads RAM, observes the same bit flip with both ROMs, and compares one second of live AudioWorklet samples to the offline circuit. [Hardware test protocol](DM808.md) · [Stock/open interchange](evidence/dm808/track-interchange.md)
+
+All 116 Fischer recordings have per-setting spectral, duration and relative level comparisons. Tonal pitch is reported for 82 recordings. Scalar/SIMD PCM and native/Wasm agreement have separate checks because the standard libraries differ in how they generate analog noise. [Audio measurements and audition](evidence/dm808/README.md)
+
+`make verify` on 2026-12-10 passed 39 Node tests with both stock-fixture sets present, five standalone disassembler tests, TypeScript checks, and clean-package and panel workflows in Chromium 141. The reference-rate 909 worklet matched 288,000 offline stereo frames. The 1× 808 matched 48,000 frames with no missing samples, and its panel exported a 144,000-frame stereo WAV. The instrumented 808 browser test also checked the rear I/O stream and RAM edits on each ROM. [808 binary hashes, benchmark, and browser output](evidence/dm808/runtime.json)
+
+A second machine reproduced the release on 2026-12-10 (macOS, Apple clang, WASI SDK 34, Chromium 159, no ROM images). `firmware/dm808/build.py` reassembled `engines/dm808-free.bin` byte for byte. `scripts/build-808.py simd scalar` produced modules whose bytes differ from the shipped Linux builds but whose PCM matched every `model_pcm_sha256` in `fischer.json`, `fischer-1x.json` and `fischer-scalar.json` (116 of 116 takes each). The shipped modules stay, because the evidence pins their hashes. `make verify` passed with the three ROM-dependent tests skipped, and the 808 panel test reproduced the 144,000-frame export and the worklet peak listed in `runtime.json`.
+
+## DM-909
 
 The three synthesizer binaries in 0.2.0 retain the SHA-256 values measured for 0.1.0 below. Microphone tests, comparison algorithms and the new capture kernel are covered in [TAPPING.md](./TAPPING.md).
 

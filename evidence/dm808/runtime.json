@@ -1,0 +1,96 @@
+{
+  "measured": "2026-12-10",
+  "engine": {
+    "dm808-free.bin": {
+      "bytes": 2048,
+      "sha256": "7b3a28c7d5b0d5b4ddac51d1869972c3f0e501504ab6fafd104b8dac61782a78"
+    },
+    "dm808-scalar.wasm": {
+      "bytes": 1121314,
+      "sha256": "d66bd5cb8f634f383f9aaff95a9e5d535d684cc46f93f64363ba29b2807869e2"
+    },
+    "dm808-simd.wasm": {
+      "bytes": 1044575,
+      "sha256": "99233c3f8917bb49212dc8ca52326658f9855ceb99f1134b19f81cff754c8e7b"
+    }
+  },
+  "benchmark": {
+    "setup": {
+      "node": "v24.22.3",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "rate": 48000,
+      "frames": 128,
+      "deadlineMs": 2.6666666666666665
+    },
+    "sequence": "open ROM, 16 steps, eight rotating instruments, accented hats, 120 BPM; 1 s warm-up, 1 s measured per mode",
+    "results": [
+      {
+        "variant": "simd",
+        "oversampling": "reference",
+        "setupMs": 111.40722000000001,
+        "realtimeFactor": 1.125512734360593,
+        "p95Ms": 3.1009789999998247,
+        "maxMs": 4.2584190000000035
+      },
+      {
+        "variant": "simd",
+        "oversampling": "1x",
+        "setupMs": 71.67038600000001,
+        "realtimeFactor": 1.8235224712236577,
+        "p95Ms": 2.101933999999801,
+        "maxMs": 4.383896999999706
+      },
+      {
+        "variant": "scalar",
+        "oversampling": "reference",
+        "setupMs": 97.19185599999992,
+        "realtimeFactor": 0.9779423824317443,
+        "p95Ms": 3.4368100000001505,
+        "maxMs": 5.671673999999712
+      },
+      {
+        "variant": "scalar",
+        "oversampling": "1x",
+        "setupMs": 88.17859599999974,
+        "realtimeFactor": 1.6249995468282585,
+        "p95Ms": 2.2919480000000476,
+        "maxMs": 4.652067999999417
+      }
+    ]
+  },
+  "browser808": {
+    "browser": "141.0.7390.0",
+    "worklet": {
+      "frames": 48000,
+      "peak": 0.14010347425937653,
+      "error": 0,
+      "missing": 0,
+      "firmware": "open",
+      "variant": "simd",
+      "leds": 20,
+      "rearEvents": 117,
+      "lostPins": 0
+    },
+    "exportFrames": 144000,
+    "exportHz": 48000,
+    "peak": 0.167205810546875,
+    "ramNibbles": 4096,
+    "stepEdit": {
+      "open": [
+        0,
+        4,
+        0
+      ],
+      "stock": [
+        0,
+        4,
+        0
+      ]
+    }
+  },
+  "cleanConsumer": {
+    "frames": 8192,
+    "peak": 0.1344471275806427,
+    "sha256": "f68185a4e19db2c2390aac9f90c25253f907e667c21ad3194c46a1014266e676"
+  }
+}

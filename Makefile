@@ -11,6 +11,7 @@ PORT ?= 4909
 export PORT
 N    ?= 50
 PLAYWRIGHT ?= 1.65.2
+BROWSER_PYTHON ?= uv run --no-project --with playwright==$(PLAYWRIGHT) python
 export RUN
 # Config: KEY=value lines of the gitignored .env reach every recipe and the server (e.g. PORT, DM909_ROM_DIR).
 -include .env
@@ -40,16 +41,23 @@ $(TSC): bun.lock
 
 build: $(TSC) ## compile src/*.ts to dist/ (committed: the prebuilt demo runs without a compiler)
 	$(TSC) -p tsconfig.json
+	node scripts/build-ui.mjs demo
 
 # The site loads the package the way a consumer does, so docs/lib/ mirrors the package layout: dist/ beside engines/,
 # and the demo helpers it reuses (score, WAV encoder, ROM reader, export worker) under demo/. The 1995
-# 909 sample set goes along complete and unchanged with its notice, as TR909SET.TXT requires for redistribution.
+# 909 sample set goes along complete and unchanged with its notice, as TR909SET.TXT requires for redistribution, and
+# the 116 CC0 808 reference recordings go along under samples/dm808/ with their README, dedication and metadata.
+# licenses/ carries the notices the served binaries and bundles need: the Wasm runtimes', MIT defuss-morph and
+# defuss-query in the panel bundles, the BSD CPU cores in both engines, and the AGPL.
 DOCS_DEMO = score.js wav.js rom-files.js export-worker.js
-docs: build ## copy the engine, demo helpers and the 909 sample set into docs/lib/ (gitignored) so docs/ serves statically
+docs: build ## compile both TSX panels and copy the engine, demo helpers and both sample sets into docs/lib/ (gitignored) so docs/ serves statically
 	@rm -rf docs/lib && mkdir -p docs/lib/demo docs/lib/vendor docs/lib/samples
 	@cp -R dist engines docs/lib/ && cp -R vendor/fflate docs/lib/vendor/
 	@cd demo && cp $(DOCS_DEMO) ../docs/lib/demo/
-	@cp samples/*.WAV samples/TR909SET.TXT docs/lib/samples/
+	@cp samples/*.WAV samples/TR909SET.TXT docs/lib/samples/ && cp -R samples/dm808 docs/lib/samples/
+	@mkdir -p docs/lib/licenses && cp vendor/runtime-licenses/* docs/lib/licenses/ && cp LICENSE docs/lib/licenses/AGPL-3.0.txt && \
+	  cp vendor/lemus808/NOTICES.txt docs/lib/licenses/lemus808-notices.txt && cp vendor/lemus/tr909/core/upd7810/LICENSE docs/lib/licenses/upd7810.txt
+	node scripts/build-ui.mjs docs
 	@echo "docs/lib: $$(find docs/lib -type f | wc -l | tr -d ' ') files"
 
 toolchain: ## download WASI SDK 34.0 and Binaryen version_134.a into .cache/toolchain/ (pinned SHA-256; once)
@@ -59,12 +67,15 @@ toolchain: ## download WASI SDK 34.0 and Binaryen version_134.a into .cache/tool
 # compares. Both need the network (GitHub).
 vendor: ## re-create vendor/lemus/ from the pinned Lemus commit + vendor/lemus-port.patch (CHECK=1: compare only)
 	python3 scripts/vendor.py $(if $(CHECK),--check)
+	python3 scripts/vendor-808.py --check
 
 wasm: toolchain ## rebuild engines/*.wasm from native/ + vendor/ (WASI_SDK_PATH, WASM_OPT override the pinned copy)
 	python3 scripts/build.py simd scalar parallel && python3 scripts/build-tap.py
+	python3 firmware/dm808/build.py && python3 scripts/build-808.py
 
 native: ## build the native C++ oracle and compare it with the Wasm output (envelope set on Linux GCC + glibc)
 	python3 scripts/build.py native && python3 tests/native_parity.py
+	python3 scripts/build-808.py native && python3 tests/native808_parity.py
 
 # Own process group (setsid, else job control) so stop reaps children too; redirected stdio keeps agent shells from hanging.
 start: docs ## serve docs/ statically, detached (PORT, default 4909): pid in tmp/, stdout|stderr appended to var/log/
@@ -97,9 +108,11 @@ metrics: ## bytes and SHA-256 of each shipped Wasm engine (compare VERIFICATION.
 
 bench: build ## render 4 s of a dense score with each engine variant (JSON lines)
 	node scripts/bench.mjs
+	node tests/native808-bench.mjs
 
 test: build ## Node suite against the fresh dist/ (DM909_ROM_DIR adds the original-firmware test)
 	node --test tests/*.test.mjs
+	python3 tests/disassemble808_test.py
 
 # Measures dist/, the code users import. Modules only a browser loads (worker, worklet, capture) are not counted here;
 # the browser half of e2e runs them.
@@ -112,6 +125,7 @@ coverage: build ## line coverage of dist/ under the Node suite: TOTAL <n>%
 
 lint: $(TSC) ## strict type-check of src/, syntax check of every own JS module (docs included) and Python script
 	$(TSC) -p tsconfig.json --noEmit
+	$(TSC) -p tsconfig.ui.json
 	@for f in $$(find demo scripts tests docs -type f \( -name '*.js' -o -name '*.mjs' \) -not -path 'docs/vendor/*' -not -path 'docs/lib/*'); do \
 	  node --check $$f || exit 1; done
 	@python3 -c 'import ast, sys; [ast.parse(open(p, encoding="utf-8").read(), p) for p in sys.argv[1:]]' \
@@ -129,10 +143,11 @@ e2e: docs ## pack + install in a clean consumer, render every engine, drive the 
 	cp tests/e2e/consumer.mjs $(E2E)/consumer/ && node $(E2E)/consumer/consumer.mjs $(CURDIR)/output/e2e
 	cd $(E2E)/consumer/node_modules/defuss-drum-machine && \
 	  for t in tests/browser.py tests/tapping/browser.py; do \
-	    uv run --no-project --with playwright==$(PLAYWRIGHT) python $$t >>$(CURDIR)/output/e2e/browser.jsonl || \
+	    $(BROWSER_PYTHON) $$t >>$(CURDIR)/output/e2e/browser.jsonl || \
 	    { s=$$?; cat $(CURDIR)/output/e2e/browser.jsonl; echo "FAIL $$t"; exit $$s; }; \
 	  done; cat $(CURDIR)/output/e2e/browser.jsonl
-	uv run --no-project --with playwright==$(PLAYWRIGHT) python tests/docs/browser.py $(CURDIR)/output/e2e
+	$(BROWSER_PYTHON) tests/docs/browser.py $(CURDIR)/output/e2e
+	$(BROWSER_PYTHON) tests/docs/dm808.py $(CURDIR)/output/e2e
 
 # What CI runs; the gate runs the same verbs one by one. Fail-fast order: cheapest first.
 verify: lint test coverage e2e ## lint, test, coverage, e2e

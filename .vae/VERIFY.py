@@ -75,9 +75,10 @@ RULES = [{
     "claim": "the 1995 909 sample set and its notice are complete and unchanged",
 }, {
     # Decided by the human 2026-12-06: our own code, pages and UI never name the original model or its maker; upstream
-    # (vendor/) keeps its names. The check lists its exceptions (URLs, upstream paths, third-party file names).
+    # (vendor/) keeps its names. Extended by the human 2026-12-10 to the 808. The check lists its exceptions (URLs,
+    # upstream paths, third-party file names).
     "id": "names.neutral",
     "kind": "command",
     "command": "python3 .vae/checks/neutral_names.py",
-    "claim": "the project's own files say DM-909 or 909, not the original model or maker name",
+    "claim": "the project's own files say DM-909/909 or DM-808/808, not the original model or maker name",
 }]

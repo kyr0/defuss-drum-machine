@@ -58,6 +58,15 @@ export class StereoRing {
         }
         Atomics.store(this.control, WRITE, write + frames);
     }
+    writeInterleaved(pcm, frames) {
+        const write = Atomics.load(this.control, WRITE);
+        for (let i = 0; i < frames; ++i) {
+            const index = (write + i) & this.mask;
+            this.samples[index] = pcm[2 * i];
+            this.samples[index + this.capacity] = pcm[2 * i + 1];
+        }
+        Atomics.store(this.control, WRITE, write + frames);
+    }
     read(left, right) {
         const read = Atomics.load(this.control, READ);
         const count = Math.min(left.length, (Atomics.load(this.control, WRITE) - read) >>> 0);

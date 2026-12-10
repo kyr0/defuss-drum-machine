@@ -1,5 +1,5 @@
 import { type DrumEvent, type EngineOptions, type PanelState, type Variant } from "./types.js";
-export { NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
+export { GM909, NOTES, KNOBS, PANEL_KEYS, ROM_SPECS, identifyRom } from "./types.js";
 export type { DrumEvent, EngineOptions, Knob, PanelKey, PanelState, RomSet, RomSlot, Variant, } from "./types.js";
 export interface OfflineOptions extends EngineOptions {
     sampleRate: number;
@@ -37,3 +37,5 @@ export declare class OfflineDrumMachine {
     saveRam(): Uint8Array;
     close(): void;
 }
+export { Offline808, type OfflineOptions808 } from "./dm808-offline.js";
+export type { Event808, Command808 } from "./dm808-types.js";

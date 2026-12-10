@@ -1,0 +1,17 @@
+--- a/voiceboard.h
++++ b/voiceboard.h
+@@ -90 +90 @@
+-	void prepare(double hostRate);
++	void prepare(double hostRate, bool hostRateOnly = false, const Calibration *initialCalibration = nullptr);
+--- a/voiceboard.cpp
++++ b/voiceboard.cpp
+@@ -826,2 +826,4 @@
+-void VoiceBoard::prepare(double hostRate)
+-{
++void VoiceBoard::prepare(double hostRate, bool hostRateOnly, const Calibration *initialCalibration)
++{
++	if (initialCalibration)
++		m_cal = *initialCalibration;
+@@ -831,0 +834,2 @@
++	if (hostRateOnly)
++		m_factor = 1;

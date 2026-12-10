@@ -1,0 +1,4 @@
+# The upstream Git object IDs include the original line endings and notices.
+core/** -text
+LICENSE -text
+NOTICES.txt -text -whitespace

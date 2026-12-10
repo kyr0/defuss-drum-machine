@@ -234,6 +234,11 @@ body {
 .dm-inst-key[aria-pressed="true"] > .dm-led { background: var(--dm-green); box-shadow: 0 0 8px var(--dm-green); }
 /* Rows the 1995 recordings play (no ROM loaded) carry a small orange "rec" mark. */
 .dm-inst-key[data-recorded] b::after { content: "rec"; margin-left: 2px; font-size: 0.5rem; vertical-align: super; color: var(--dm-orange); }
+.dm-inst-key[data-user] b::after, .dm-pad[data-user] b::after { content: "wav"; margin-left: 2px; font-size: 0.5rem; vertical-align: super; color: var(--dm-orange); }
+.dm-inst-key[data-drop], .dm-pad[data-drop] { outline: 2px dashed var(--dm-orange); outline-offset: 2px; }
+.dm-samples { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-samples:empty { display: none; }
+.dm-sample-reset { margin-left: 4px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; }
 
 /* Step keys: four groups of four, orange and grey caps, the LED above lights green when the step is set and
    orange while the playhead is on it. */
@@ -312,3 +317,8 @@ label.btn:has(+ .dm-file:focus-visible) { outline: 2px solid var(--ring); outlin
   .dm-led.dm-flash { animation: none; }
   .dm-key-cap { transition: none; }
 }
+
+.dm-machine-nav { display: flex; gap: .75rem; align-items: center; margin-bottom: 1rem; }
+.dm-machine-nav a { color: inherit; font: 600 .8rem/1.5 var(--font-mono, monospace); text-decoration: none; }
+.dm-machine-nav a[aria-current="page"] { border-bottom: 2px solid currentColor; }
+.dm-machine-nav a:hover, .dm-machine-nav a:focus-visible { text-decoration: underline; }

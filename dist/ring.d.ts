@@ -16,5 +16,6 @@ export declare class StereoRing {
     publishPlayed(total: number): void;
     get played(): number;
     write(left: Float32Array, right: Float32Array, frames: number): void;
+    writeInterleaved(pcm: Float32Array, frames: number): void;
     read(left: Float32Array, right: Float32Array): number;
 }

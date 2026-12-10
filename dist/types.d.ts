@@ -45,6 +45,10 @@ export declare const NOTES: {
     readonly crash: 49;
     readonly ride: 51;
 };
+/** General MIDI percussion notes that voice mode (no firmware ROM) plays, by instrument. Note-on on any channel;
+ * velocity sets the accent level. The same table as the engine's (native/engine.cpp). VERIFIED: tests/midi.test.mjs
+ * renders every note here identical to the instrument's canonical note in NOTES. */
+export declare const GM909: Readonly<Record<number, keyof typeof NOTES>>;
 export type EventData = {
     bytes: Uint8Array;
 } | {

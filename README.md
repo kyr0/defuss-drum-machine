@@ -1,22 +1,30 @@
-# defuss DM-909
+# defuss drum machines
 
-DM-909 (package `defuss-drum-machine`) emulates the 909 drum machine circuit in WebAssembly for bun, Node and the browser. The seven analog voices are their circuits, solved sample by sample. The original firmware runs on an emulated CPU once you supply its ROM. The package ships an offline and a live renderer, three engine builds, and a microphone tap input with its own small WebAssembly FFT. C/C++ sources, netlists, TypeScript and recorded test fixtures are included. It contains no original ROM data.
+DM-808 and DM-909 run in WebAssembly in browsers, Node and Bun. The 808 boots a bundled, independently written 2,048-byte sequencer ROM on its emulated NEC controller. It drives eleven analog voice channels with sixteen instrument sounds. The 909 emulates seven analog voices and its digital percussion path, supports an optional original controller ROM and includes calibrated microphone tap input. The public offline and live imports serve both machines.
 
 | Import | Entry point | Output |
 | --- | --- | --- |
+| `defuss-drum-machine/offline` | `Offline808.open({sampleRate, ...})` | Interleaved stereo Float32 PCM from the master or an individual jack |
+| `defuss-drum-machine/live` | `Live808.open({context, ...})` | A stereo AudioWorklet output from the same 808 board |
 | `defuss-drum-machine/offline` | `OfflineDrumMachine.open({sampleRate, ...})` | Stereo Float32 PCM, pulled in frames |
 | `defuss-drum-machine/live` | `LiveDrumMachine.open({context, ...})` | Stereo `AudioWorkletNode`, rendered ahead by a dedicated worker |
 | `defuss-drum-machine/tapping` | `TapMicrophone.open({context})` or `detectTaps(pcm, profile)` | Sample-timestamped taps, pulse alternatives, and quantized MIDI kicks |
 
 ## Play it in the browser
 
+The docs site serves both panels: the 909 at its root, the 808 at `/dm808/` (or follow **DM-808**). GitHub Pages publishes it from `make docs` on every push to `main`. In a Git checkout, `make start` compiles the TSX views and serves the site on port 4909. [808 firmware, API and audio measurements](./DM808.md)
+
+### DM-909 panel
+
 `make start` builds the site in `docs/` and serves it at <http://127.0.0.1:4909/>. `make stop` ends it. The site is a hardware-style panel that loads the package the way any consumer does:
 
-- **Panel.** Every voice has its knobs, 32 sound presets set them, and 176 pattern presets fill the grid. Pick an instrument, set its 16 steps on the step keys, or edit every instrument at once in **Full Pattern**. **Start** turns into **Pause** while the pattern plays. After a pause it splits in two: a restart key plays from step 1, a play key resumes after the last step heard. The Space key pauses and resumes from anywhere on the page except a text field.
+- **Panel.** Every voice has its knobs, 36 sound presets set them, and 176 pattern presets fill the grid. The sound presets are grouped by the same 18 styles as the patterns, so each pattern has a kit of its style. Choosing a pattern of another style also chooses that style's first sound preset. If you changed a knob since choosing the sound preset, a dialog asks first: **Keep my sound** keeps it for the next patterns too, until you choose a sound preset. Pick an instrument, set its 16 steps on the step keys, or edit every instrument at once in **Full Pattern**. **Start** turns into **Pause** while the pattern plays. After a pause it splits in two: a restart key plays from step 1, a play key resumes after the last step heard. The Space key pauses and resumes from anywhere on the page except a text field.
 - **Your presets.** Once a knob differs from the chosen sound preset, the save key beside the preset chooser asks for a name and stores the knob settings. Once the steps or the tempo differ from the chosen pattern, **Save** in the transport does the same for the pattern. Saved presets stay in this browser and head their lists under **User presets**; saving under an existing user preset's name replaces it.
+- **Your samples.** Drop a WAV file on an instrument key or pad, and that instrument plays the file instead of its circuit or recording: in the sequencer, from pads, keys and MIDI, and in the exported bar. It plays at the file's own level, scaled by the voice's Level knob and the master volume. The file stays in this browser (IndexedDB); the list under **Sound and export** brings the factory sound back.
 - **Hi-hats and cymbals.** They need the original sample ROMs, which the project cannot ship. Until you load them, the site plays a 1995 recording of a real 909 in their place. **Load ROMs or ZIP** runs loaded ROMs through the emulated DAC; they stay on your device.
 - **Latency.** The line under the display shows the signal chain delay: the render-ahead ring plus the browser's output buffers. The **Latency** setting sizes that ring and starts at 1,024 frames, where the delay measured 34.1 ms in Chromium on the test machine. If the engine falls behind, the site moves it to the next larger size and remembers it.
 - **Export bar as WAV** renders the current bar plus a 1.5-second tail at 48 kHz in a worker.
+- **MIDI in** plays the instruments from drum pads or a DAW's drum track with the General MIDI drum map on any channel: 35/36 bass drum, 37 rim shot, 38/40 snare, 39 clap, 41/43, 45/47 and 48/50 the low, mid and high tom, 42/44 closed hat, 46 open hat, 49 crash, 51 ride. Velocity sets the accent level, and while Record records, the notes are written to their steps like any other input. The first click asks the browser for MIDI access and starts the audio; once access is granted, the page reconnects on later visits by itself. The 808 panel has the same control.
 
 ### Record
 
@@ -25,7 +33,7 @@ DM-909 (package `defuss-drum-machine`) emulates the 909 drum machine circuit in 
 | Input | Setup | What plays what |
 | --- | --- | --- |
 | Keyboard | Open it and try the keys | The middle letter row, in the panel's instrument order from the bass drum to the ride. Keys are matched by position, so every layout works, and the dialog shows your layout's characters where the browser reports them. |
-| MIDI input | Press the lowest key of your keyboard; **Recalibrate** asks again | The lowest white key plays the bass drum. The white keys above play snare, closed hat, open hat, clap, rim shot, low, mid and high tom, crash and ride, and the order repeats up the keyboard. Black keys play the selected instrument. The dialog draws the mapping on a keyboard and remembers the lowest key. |
+| MIDI keyboard layout (optional; without it MIDI notes follow the General MIDI drum map) | Press the lowest key of your keyboard; **Recalibrate** asks again | For this session, the lowest white key plays the bass drum. The white keys above play snare, closed hat, open hat, clap, rim shot, low, mid and high tom, crash and ride, and the order repeats up the keyboard. Black keys play the selected instrument. The dialog draws the mapping on a keyboard and remembers the lowest key. |
 | Tap-to-program | Stay quiet during the room measurement's 2.4-second countdown, then tap eight single taps; learning waits for each one. **Recalibrate** forgets the calibration and measures the room again | While recording, each tap on your desk is added to the selected instrument. The calibration is remembered for that microphone. Use headphones, so the microphone hears only your taps. |
 
 Inputs are not exclusive. Every input you set up stays on after the dialog closes, and keys and MIDI notes play their instrument at any time. **Start recording** plays the pattern, and while it plays, every hit from any input is added to the step it was played on. Steps already set stay set, so takes add up. Press **Record** again to stop recording; **Clear** empties the selected instrument.
@@ -114,7 +122,7 @@ Pass raw image bytes in the `roms` option, keyed by slot. Both renderers use the
 
 Each sample ROM feeds the emulated address counter, DAC and analog signal path. For a custom EPROM image in the hardware's byte layout, pass it in its specific sample slot with `allowCustomSampleRoms: true`. Program ROM identification stays strict. Conversion from an audio file to an EPROM layout is outside this API.
 
-Both renderers accept `{frame, knob, value}` for normalized physical controls and `{frame, key, down}` for the firmware switch matrix. Enumerations are exported as `KNOBS`, `PANEL_KEYS`, and `NOTES`. The tempo and total-accent pots feed the firmware ADC. Without the firmware ROM (voice mode), a complete MIDI note-on packet drives the voice board directly. With v4, the CPU receives the submitted MIDI bytes over its 31.25 kbit/s emulated serial line. The hardware's reception and scan latency remain audible. The board powers up to its operating point and the CPU's one-second warm start completes before musical frame zero.
+Both renderers accept `{frame, knob, value}` for normalized physical controls and `{frame, key, down}` for the firmware switch matrix. Enumerations are exported as `KNOBS`, `PANEL_KEYS`, and `NOTES`. The tempo and total-accent pots feed the firmware ADC. Without the firmware ROM (voice mode), a complete MIDI note-on packet on any channel drives the voice board directly with the General MIDI drum map exported as `GM909` (note number to instrument), and its velocity sets the accent level. With v4, the CPU receives the submitted MIDI bytes over its 31.25 kbit/s emulated serial line. The hardware's reception and scan latency remain audible. The board powers up to its operating point and the CPU's one-second warm start completes before musical frame zero.
 
 ```js
 import { readFile } from "node:fs/promises";
@@ -152,7 +160,7 @@ try {
 
 Parallel mode divides the independent voice groups among three threads. The producer waits for the current batch before the serial jack-board mix, latch changes or the next render block. The AudioWorklet only drains the stereo ring. Each open session owns a separate machine and memory. Explicit parallel mode requires Node or a cross-origin-isolated browser **worker**. Browser-main-thread offline rendering selects a single-threaded module.
 
-All three release modules use Clang `-O3`, full LTO, Binaryen `wasm-opt -O3` and explicit floating-point contraction control. The SIMD solver uses `f64x2` matrix operations and bounds checks. `oversampling: "reference"` uses the upstream 2× circuit rate below 80 kHz and 1× from 80 kHz up. `oversampling: "1x"` explicitly trades some analog-model fidelity for lower CPU cost. Both exports default to reference quality.
+All three DM-909 release modules use Clang `-O3`, full LTO, Binaryen `wasm-opt -O3` and explicit floating-point contraction control. The SIMD solver uses `f64x2` matrix operations and bounds checks. `oversampling: "reference"` uses the upstream 2× circuit rate below 80 kHz and 1× from 80 kHz up. `oversampling: "1x"` explicitly trades some analog-model fidelity for lower CPU cost. Both DM-909 exports default to reference quality.
 
 The CPU uses the upstream uPD7810 interpreter compiled to Wasm. Circuit calculations and sample playback run directly as compiled C++. The performance measurements and the guest-JIT decision are in [VERIFICATION.md](./VERIFICATION.md).
 
@@ -189,6 +197,6 @@ The browser test serves the project on an ephemeral loopback port, captures both
 
 ## Source and licenses
 
-The drum engine ports Lemus `ro-drums-909` 0.2.12 and its MAME-derived CPU. `vendor/lemus/` keeps upstream's names and layout. The port's changes are `vendor/lemus-port.patch`: `make vendor` re-creates the folder from the pinned commit plus that patch, and `make vendor CHECK=1` only compares. The distribution is AGPL-3.0-only, with component notices in [THIRD_PARTY.md](./THIRD_PARTY.md). [Pinned upstream source](https://github.com/lemus-dev/lemus/tree/0c79969fed0d6b3e840e5bbe4cb2b9f3c98b097a/machines/tr909) · [Lemus user guide](https://lemusdev.org/ro-drums-909/guide) · [MAME ROM catalog](https://github.com/mamedev/mame/blob/master/src/mame/roland/roland_tr909.cpp)
+The 909 engine ports Lemus `ro-drums-909` 0.2.12 and its MAME-derived CPU. `vendor/lemus/` keeps upstream's names and layout. The port's changes are `vendor/lemus-port.patch`: `make vendor` re-creates the folder from the pinned commit plus that patch, and `make vendor CHECK=1` only compares. The distribution is AGPL-3.0-only, with component notices in [THIRD_PARTY.md](./THIRD_PARTY.md). [Pinned upstream source](https://github.com/lemus-dev/lemus/tree/0c79969fed0d6b3e840e5bbe4cb2b9f3c98b097a/machines/tr909) · [Lemus user guide](https://lemusdev.org/ro-drums-909/guide) · [MAME ROM catalog](https://github.com/mamedev/mame/blob/master/src/mame/roland/roland_tr909.cpp)
 
-The hi-hat and cymbal recordings in `samples/` are the 909 sample set by Jason Baker, Rob Roy Recordings (1995). Their notice, `TR909SET.TXT`, allows copying and distributing the set unchanged and not for profit. Those terms are not AGPL-3.0, so the set is not part of the npm package: only the docs site serves it, complete and unchanged with its notice, and a verify rule checks every file against a SHA-256 manifest. [THIRD_PARTY.md](./THIRD_PARTY.md) has the full terms.
+The hi-hat and cymbal recordings in `samples/` are the 909 sample set by Jason Baker, Rob Roy Recordings (1995). Their notice, `TR909SET.TXT`, allows copying and distributing the set unchanged and not for profit. Those terms are not AGPL-3.0, so the set is not part of the npm package: only the docs site serves it, complete and unchanged with its notice, and a verify rule checks every file against a SHA-256 manifest. Michael Fischer's 116 CC0 808 recordings in `samples/dm808/` ship in the package and on the docs site under `lib/samples/dm808/`, with their notes and dedication. [THIRD_PARTY.md](./THIRD_PARTY.md) has the full terms.

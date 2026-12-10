@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "defuss-morph",
+    "allowJs": true,
+    "noEmit": true,
+    "strict": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "paths": {
+      "#dm909/lib/demo/*": ["./demo/*"],
+      "#dm909/*": ["./docs/*"],
+      "defuss-drum-machine/live": ["./src/live.ts"],
+      "defuss-drum-machine/offline": ["./src/offline.ts"],
+      "defuss-drum-machine/tapping": ["./src/tapping.ts"]
+    }
+  },
+  "include": ["demo/*.ts", "demo/*.tsx", "docs/dm808/**/*", "docs/dm909/**/*", "docs/shared/**/*"]
+}

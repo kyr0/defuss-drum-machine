@@ -6,43 +6,20 @@ Agents append `<UTC ISO> s=<session> LESSON <VAE-DIALECT>` only for a falsified 
 Session start injects the 3 newest open entries: LESSON, FINDING learn=none, FAIL without a later DONE.
 Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC, then delete; OR delete BC evidence. -->
 
-2026-12-05T21:31:44Z s=c681ae8c DONE fp=ddcc28a43531 cov=76.0% paths=AGENTS.md,Makefile,tests/e2e/consumer.mjs
-2026-12-05T21:31:44Z s=c681ae8c FINDING .gitignore:4 learn=verifier: fixed to `/*.wav`; rule fixtures.tracked fails on the old line (probed: exit 1) and on git errors
-2026-12-05T21:31:44Z s=c681ae8c FINDING .vae/VERIFY.py:RULES fixtures.tracked learn=verifier: rule now requires exit code 1; probed pass, regression and outside-git cases
 2026-12-05T21:31:44Z s=c681ae8c FINDING Makefile:lint learn=none: fixed with a loop that exits 1; probe with a planted broken .mjs and .py gave exit 2; no general rule expresses 'find -exec masks failures'
 2026-12-05T21:31:44Z s=c681ae8c FINDING Makefile:e2e learn=none: fixed: output to a file, the browser test's status is propagated; pipe-masking has no cheap mechanical check
-2026-12-05T21:31:44Z s=c681ae8c FINDING .gitignore dist/ learn=verifier: removed the line; CONFIG gitignore_exempt=['dist/'] with the reason inline
-2026-12-05T21:31:44Z s=c681ae8c FINDING AGENTS.md:5 learn=verifier: CONFIG prose allow {'AGENTS.md': '→'}; init rewrites that block, so editing it would not last
-2026-12-05T21:31:44Z s=c681ae8c FINDING Makefile:e2e coverage of the UI learn=test: e2e now runs it from the installed tarball; passed: steps [0,3,6,8,11,14], 10 taps, grid applied
-2026-12-05T22:12:24Z s=c681ae8c FAIL docs.pages,env.example
-2026-12-05T22:22:34Z s=c681ae8c DONE fp=7daeb20307c2 cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,demo/export-worker.js(+9)
 2026-12-05T22:22:34Z s=c681ae8c FINDING ARCH.md:8 L04 learn=none: rewritten as audio seconds per wall-clock second with the run date; a unit-direction error in prose has no mechanical check
 2026-12-05T22:22:34Z s=c681ae8c FINDING ARCH.md:7 B01 learn=none: now names the port changes; overclaim needs reading, not a rule
 2026-12-05T22:22:34Z s=c681ae8c FINDING ARCH.md:27 B01 learn=none: narrowed to rhythm.ts and named the worklet-to-worker path (microphone.ts:94,112)
 2026-12-05T22:22:34Z s=c681ae8c FINDING ARCH.md:10 L01, ARCH.md:31 B01 learn=none: bounded to 'at most that share'; the cost line now states only the documented circuit-rate setting
 2026-12-05T22:22:34Z s=c681ae8c FINDING ARCH.md:14 T07/A09 learn=none: added the stating sentence; the Mermaid block passes the static check but was not rendered, since mermaid-cli would need a download this session may not make
 2026-12-05T22:22:34Z s=c681ae8c FINDING docs/app.js needle comment B01 learn=none: comment now states only what the probe showed
-2026-12-05T22:22:34Z s=c681ae8c FINDING docs/index.html svg sprite learn=test: sprite collapsed to zero size; tests/docs/browser.py asserts height 0 (mutation restoring the old style: 150, caught)
-2026-12-05T22:22:34Z s=c681ae8c FINDING docs/site.css .dm-voice-knobs learn=test: two knobs per row; the docs test asserts zero plate overflow (mutation to four per row: 103 px, caught)
-2026-12-05T22:22:34Z s=c681ae8c FINDING docs/app.js needle learn=test: the docs test waits for the meter above -50 dBFS during playback
 2026-12-05T22:22:34Z s=c681ae8c FINDING Makefile:lint learn=none: docs included (vendor and lib excluded); no rule kind expresses 'every code folder is linted'
 2026-12-05T22:22:34Z s=c681ae8c FINDING tests/browser.py, tests/tapping/browser.py, tests/docs/browser.py CHROME_PATH learn=none: `or None` in all three; empty-means-unset matches how the ROM-dir readers already behave
-2026-12-05T22:22:34Z s=c681ae8c FINDING scripts/serve.mjs:root learn=test: tests/docs/browser.py serves docs/ through it and tests/browser.py the repo root; both pass in make e2e
-2026-12-05T22:41:06Z s=c681ae8c DONE fp=c8e7d1651b0e cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,demo/export-worker.js(+9)
-2026-12-05T23:13:11Z s=c681ae8c DONE fp=48748bcfbcad cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,THIRD_PARTY.md(+13)
-2026-12-05T23:13:11Z s=c681ae8c FINDING docs/site.css:.dm-pattern-head learn=test: tests/docs/browser.py PATSEL asserts the selector is beside the title block; mutant without the row direction gives beside=false
-2026-12-05T23:13:11Z s=c681ae8c FINDING docs/site.css:@media (max-width: 640px) .dm-patsel learn=test: tests/docs/browser.py checks PATSEL.inside at 390x844; mutant without the phone rule gives inside=false
-2026-12-05T23:13:11Z s=c681ae8c FINDING docs/patterns.js:Hard trance drive learn=verifier: docs/app.js throws at load on a repeated pattern, a malformed row or a closed+open hat on one step; make e2e loads the page and fails on page errors
 2026-12-05T23:13:11Z s=c681ae8c FINDING tests/docs/browser.py:pad audition learn=none: test-authoring error, not a code defect
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:pump comment; ARCH.md:Why this design learn=none: claim narrowed to evidence
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:mixRecordings comment learn=none: comment-only change
-2026-12-05T23:13:11Z s=c681ae8c FINDING THIRD_PARTY.md:27 T06 learn=verifier: the prose gate checks changed pages
-2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:recorded|recordedHits learn=test: existing assertions shown to detect the regressions
-2026-12-05T23:20:32Z s=c681ae8c DONE fp=6f013b299a1a cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,THIRD_PARTY.md(+13)
-2026-12-05T23:20:32Z s=c681ae8c FINDING docs/app.js:choose|tempo input; docs/patterns.js:tempoFree learn=test: tests/docs/browser.py: Goa gallop (145) then 'Fill: tom run' keeps 145 and plays LT on step 16; option count 176
-2026-12-05T23:20:32Z s=c681ae8c FINDING docs/patterns.js:Dream offbeat and 16ths learn=verifier: docs/app.js load-time duplicate check, exercised by make e2e
 2026-12-05T23:20:32Z s=c681ae8c FINDING docs/patterns.js:K3 comment learn=none: comment fix
-2026-12-06T11:35:11Z s=c681ae8c FAIL prose,package
 2026-12-06T11:37:37Z s=c681ae8c FAIL package
 2026-12-06T11:55:31Z s=c681ae8c FAIL tests.e2e.1
 2026-12-06T12:19:08Z s=c681ae8c DONE fp=9df9d0ef6979 cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,README.md(+34)
@@ -99,3 +76,33 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-06T19:06:30Z s=c681ae8c FINDING docs/app.js:saveState (human report: Save clickable without changes) learn=none: no code change without a reproduction
 2026-12-08T21:33:45Z s=c681ae8c DONE fp=27b711ab125b cov=75.8% paths=ARCH.md,README.md,TAPPING.md,docs/app.js(+7)
 2026-12-08T21:33:45Z s=c681ae8c FINDING docs/site.css:.dm-plate-key (human request: prev/next keys 2px more bottom margin to centre on the preset select) learn=none: a requested visual adjustment, not a defect; a pixel-position test would pin a layout value
+2026-12-10T01:40:15Z s=09e1170d FAIL env.example,tests.unit,tests.e2e.1,coverage,hygiene.probes
+2026-12-10T03:05:32Z s=09e1170d FAIL tests.e2e.1
+2026-12-10T03:13:29Z s=09e1170d FAIL tests.e2e.1
+2026-12-10T13:54:57Z s=09e1170d DONE fp=4b541b122c71 cov=79.5% paths=ARCH.md,DM808.md,Makefile,README.md(+109)
+2026-12-10T13:54:57Z s=09e1170d FINDING tests/docs/browser.py:100 + tests/tapping/make-browser-audio.mjs:19 learn=test: the docs e2e asserts the recorded step set; the overdub file now holds the taps alone
+2026-12-10T13:54:57Z s=09e1170d FINDING tests/docs/browser.py:419 (Recalibrate) learn=none: the discontinuity itself is audio-thread starvation under load (seen at load averages 12 to 47 from other projects' jobs); falsifier: it occurs on an idle machi
+2026-12-10T13:54:57Z s=09e1170d FINDING Makefile:docs learn=test: tests/docs/dm808.py requests each license file from the served site
+2026-12-10T13:54:57Z s=09e1170d FINDING Makefile:docs (samples/dm808) learn=test: tests/docs/dm808.py requests the dedication, notes, metadata and a recording
+2026-12-10T13:54:57Z s=09e1170d FINDING tests/docs/dm808.py (headerless host) learn=test: the e2e now covers the Pages condition for both panels
+2026-12-10T13:54:57Z s=09e1170d FINDING docs/dm808/audio.ts:120, evidence/dm808/README.md:3, evidence/dm808/track-interchange.md:1, native/dm808/engine.cpp:3, scripts/build-808.py:58, scripts/disassemble-808.py:5,41, scripts/vendor-808.py:2,40 learn=verifier: rule names.neutral now covers the 808
+2026-12-10T13:54:57Z s=09e1170d FINDING tests/reference808.test.mjs:10 learn=none: single read site; the key is now documented in .env.example, which the gate checks
+2026-12-10T13:54:57Z s=09e1170d FINDING .env.example learn=verifier: existing gate check env.example
+2026-12-10T13:54:57Z s=09e1170d FINDING README.md:15, DM808.md:7 (B01) learn=none: page wording, checked by reading
+2026-12-10T13:54:57Z s=09e1170d FINDING ARCH.md:58 (P02) learn=none: page wording
+2026-12-10T13:54:57Z s=09e1170d FINDING evidence/dm808/README.md:17-24,46 (T02, T06) learn=verifier: vae.py prose
+2026-12-10T13:54:57Z s=09e1170d FINDING docs/dm808/main.tsx:76 (trigger poll) learn=none: headless Playwright cannot background a tab to set document.hidden, so no browser regression test; the rule is recorded in ARCH.md
+2026-12-10T13:54:57Z s=09e1170d FINDING native/dm808/engine.cpp:120-131 / src/dm808-offline.ts logTrigger learn=test: tests/triggers808.test.mjs covers the log's frames, masks, drain and option validation
+2026-12-10T13:54:57Z s=09e1170d FINDING Makefile:139 (e2e) with the Stop hook learn=memory: .vae/CLI_GIST.md: run the gate in the foreground or wait for it inside the turn
+2026-12-10T13:54:57Z s=09e1170d FINDING tests/docs/dm808.py (drop check) + tests/docs/browser.py (drop check) learn=test: covered by the e2e site tests
+2026-12-10T14:00:09Z s=09e1170d DONE fp=1322fca18300 cov=79.6% paths=ARCH.md,DM808.md,Makefile,README.md(+109)
+2026-12-10T14:00:09Z s=09e1170d FINDING Makefile:docs (samples/dm808) learn=test: tests/docs/dm808.py requests the dedication, notes, metadata and a recording
+2026-12-10T14:41:51Z s=09e1170d FAIL names.neutral
+2026-12-10T14:51:44Z s=09e1170d DONE fp=d5e90f5cb777 cov=79.5% paths=ARCH.md,DM808.md,Makefile,README.md(+111)
+2026-12-10T14:51:44Z s=09e1170d FINDING docs/dm808/panel.tsx:Panel (.model) + docs/dm808/panel.css (.model-name) learn=test: tests/docs/dm808.py measures the chooser against the name's baseline and gap at 1440 px and checks the 390 px page for overflow
+2026-12-10T14:51:44Z s=09e1170d FINDING tmp/vae review finding 'Makefile:docs' + .vae/EPISODES.md:107 learn=verifier: rule names.neutral scans .vae/EPISODES.md and caught it
+2026-12-10T14:51:44Z s=09e1170d FINDING docs/dm808/patterns.ts:checkFactory + docs/dm808/kits.ts + docs/dm909/main.tsx (kit groups) learn=test: tests/docs/dm808.py and tests/docs/browser.py assert pattern styles are among the sound preset groups; the 808 test writes presets with the power on and off
+2026-12-10T17:17:03Z s=09e1170d DONE fp=9ad6d8927e37 cov=79.5% paths=ARCH.md,DM808.md,Makefile,README.md(+111)
+2026-12-10T17:17:03Z s=09e1170d FINDING docs/shared/presets.tsx:confirmSound learn=test: tests/docs/browser.py and tests/docs/dm808.py choose a pattern of another style right after Keep my sound and assert no new question and the same sound; Escape 
+2026-12-10T17:17:03Z s=09e1170d FINDING docs/dm808/panel.css:button base rules learn=none: a style regression is visible in the screenshot review, not mechanically checkable here without pinning computed values
+2026-12-10T17:19:33Z s=09e1170d DONE fp=6e9ac17de0c3 cov=79.6% paths=ARCH.md,DM808.md,Makefile,README.md(+109)

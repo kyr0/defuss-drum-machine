@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { versions } from "node:process";
-import { OfflineDrumMachine, NOTES } from "defuss-drum-machine/offline";
+import { Offline808, OfflineDrumMachine, NOTES } from "defuss-drum-machine/offline";
 import {
   detectTaps,
   kickEvents,
@@ -73,7 +73,18 @@ try {
 assert(peak(bar.left) > 0.1, "tapped kicks are silent");
 await writeFile(join(out, "tap-example-kicks.wav"), new Uint8Array(encodeWav(bar.left, bar.right, rate)));
 
+const drums808 = await Offline808.open({sampleRate:rate});
+let pcm808;
+try {
+  assert.equal(drums808.firmware, "open");
+  drums808.send({type:"hit", voice:"bd", accent:true});
+  pcm808 = drums808.render(8192);
+  assert(peak(pcm808) > .01);
+  assert.equal(drums808.saveRam().length, 4096);
+} finally { drums808.close(); }
+
 const summary = {
+  dm808: {frames: pcm808.length / 2, peak:peak(pcm808), sha256:sha256(pcm808)},
   at: new Date().toISOString(),
   package: `defuss-drum-machine@${version}`,
   node: versions.node,

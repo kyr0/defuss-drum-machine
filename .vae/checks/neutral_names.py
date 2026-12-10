@@ -2,10 +2,11 @@
 """Fail if the project's own files name the original instrument or its maker.
 
 Decided by the human on 2026-12-06: our code, pages and UI say DM-909 or 909, never the original model name or the
-maker's name. Upstream keeps its names, so the check skips vendored third-party trees and the sample set, reads only
-the added lines of vendor/lemus-port.patch, ignores URLs (they locate third-party files) and allows the exact
-third-party names our code must use to reach those files: upstream's tr909/ paths and tr909 namespace, MAME's
-firmware file names, and the sample set's notice TR909SET.TXT.
+maker's name; extended by the human on 2026-12-10 to the 808 (DM-808 or 808). Upstream keeps its names, so the check
+skips vendored third-party trees and the sample sets, reads only the added lines of vendor/lemus-port.patch, ignores
+URLs (they locate third-party files) and allows the exact third-party names our code must use to reach those files:
+upstream's tr909/ and tr808/ paths and namespaces, MAME's firmware file names, the 808 recordings' archive
+name, and the sample set's notice TR909SET.TXT.
 """
 import re
 import sys
@@ -13,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {".git", "node_modules", "tmp", "output", "var", "build", ".cache", "coverage", "samples",
-             "docs/lib", "vendor/lemus", "vendor/fflate", "vendor/runtime-licenses"}
+             "docs/lib", "vendor/lemus", "vendor/lemus808", "vendor/fflate", "vendor/runtime-licenses"}
 OWN_IN_SKIPPED = ["vendor/lemus/tr909/core/upd7810/LICENSE"]  # written by this project inside the upstream tree
-BANNED = re.compile(r"roland|tr[- ]?909", re.I)
+BANNED = re.compile(r"roland|tr[- ]?909|tr[- ]?808", re.I)
 URL = re.compile(r"https?://\S+")
-ALLOWED = re.compile(r"TR909SET\.TXT|tr909_v[14]\.ic609|namespace tr909\b|tr909::|tr909/")
+ALLOWED = re.compile(r"TR909SET\.TXT|tr909_v[14]\.ic609|namespace tr909\b|tr909::|tr909/|namespace tr808\b|tr808::|tr808/|sounds-tr808-fischer-main\.zip")
 
 
 def own_files():
@@ -54,7 +55,7 @@ def main():
     for item in found:
         print(item)
     if found:
-        print("fix: say DM-909 or 909 in our own code, pages and UI; see .vae/checks/neutral_names.py for the exceptions")
+        print("fix: say DM-909/909 or DM-808/808 in our own code, pages and UI; see .vae/checks/neutral_names.py for the exceptions")
         sys.exit(1)
 
 
