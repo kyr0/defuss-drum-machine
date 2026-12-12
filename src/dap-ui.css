@@ -9,6 +9,10 @@
   --dmx-deck: oklch(0.27 0.005 250);
   --dmx-orange: oklch(0.72 0.18 50);
   --dmx-orange-lo: oklch(0.6 0.17 44);
+  /* the host's knobs take their value and label colours from its theme (defuss-shadcn: foreground, muted-foreground),
+     which a dark page sets light; on the light 909 plate they read as the plate's ink */
+  --foreground: var(--dmx-ink);
+  --muted-foreground: color-mix(in oklch, var(--dmx-ink) 72%, transparent);
   margin: 0;
   padding: 0.75rem;
   border-radius: 0.75rem;
@@ -32,7 +36,6 @@
   padding: 0.4rem 0.5rem; border: 1px solid var(--dmx-line); border-radius: 0.5rem;
 }
 .dmx-knobs { display: flex; gap: 0.25rem; }
-.dmx-machine .knob { --knob-label: var(--dmx-ink); color: var(--dmx-ink); }
 .dmx-switch { display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; }
 .dmx-foot { display: flex; flex-direction: column; gap: 0.3rem; border-top: 1px solid var(--dmx-line); padding-top: 0.3rem; }
 .dmx-name { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }

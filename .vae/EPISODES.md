@@ -20,12 +20,10 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:pump comment; ARCH.md:Why this design learn=none: claim narrowed to evidence
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:mixRecordings comment learn=none: comment-only change
 2026-12-05T23:20:32Z s=c681ae8c FINDING docs/patterns.js:K3 comment learn=none: comment fix
-2026-12-06T12:19:08Z s=c681ae8c FINDING .vae/VERIFY.py:CONFIG.package learn=verifier: CONFIG['package'] with a WHY comment
 2026-12-06T12:19:08Z s=c681ae8c FINDING src/wasm.ts|scripts/build.py|.env.example learn=none: requested rename at 0.2.0; no compatibility alias kept (YAGNI)
 2026-12-06T12:19:08Z s=c681ae8c FINDING tests/docs/browser.py:at() learn=none: test-authoring error
 2026-12-06T12:19:08Z s=c681ae8c FINDING scripts/vendor.py:docstring learn=none: comment-only change
 2026-12-06T12:19:08Z s=c681ae8c FINDING scripts/toolchain.py:docstring|scripts/vendor.py:docstring learn=none: comment-only change
-2026-12-06T12:56:12Z s=c681ae8c DONE fp=06f657b070d1 cov=76.0% paths=AGENTS.md,ARCH.md,Makefile,README.md(+34)
 2026-12-06T12:56:12Z s=c681ae8c FINDING docs/site.css:.dm-transport learn=test: tests/docs/browser.py DECK asserts no deck or page overflow and no cut LCD field at 1360, 1100, 800 and 390 px; with the old CSS injected the same check reports
 2026-12-06T12:56:12Z s=c681ae8c FINDING docs/site.css:.dm-deck grid-template-columns learn=test: PATSEL asserts the chooser is under the buttons, right of the LCD, above Instrument select and inside the deck; DECK covers the widths
 2026-12-06T12:56:12Z s=c681ae8c FINDING docs/site.css:.dm-keys learn=none: visual fix, observed in screenshots
@@ -106,3 +104,5 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp:dap_set, native/dm808/dap.cpp:dap_set learn=test: tests/dap.test.mjs: writing a spec's defaults renders the untouched module's samples
 2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp (knobValue, dapRate) learn=none: dead state; lint does not check C++ for unread globals
 2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp, native/dm808/dap.cpp (kDapBlock) learn=test: static_assert(kDapBlock <= ...) in both adapters fails the build
+2026-12-12T06:27:19Z s=7c46fd42 DONE fp=5118e94e5b00 cov=80.7% paths=ARCH.md,Makefile,README.md,bun.lock(+13)
+2026-12-12T06:27:19Z s=7c46fd42 FINDING src/dap-ui.css (.dmx-machine) learn=none: a colour contrast on one host's theme, checked by screenshot; a pixel assertion would pin one browser's rendering
