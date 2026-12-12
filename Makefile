@@ -70,8 +70,8 @@ vendor: ## re-create vendor/lemus/ from the pinned Lemus commit + vendor/lemus-p
 	python3 scripts/vendor-808.py --check
 
 wasm: toolchain ## rebuild engines/*.wasm from native/ + vendor/ (WASI_SDK_PATH, WASM_OPT override the pinned copy)
-	python3 scripts/build.py simd scalar parallel && python3 scripts/build-tap.py
-	python3 firmware/dm808/build.py && python3 scripts/build-808.py
+	python3 scripts/build.py simd scalar parallel dap && python3 scripts/build-tap.py
+	python3 firmware/dm808/build.py && python3 scripts/build-808.py simd scalar dap
 
 native: ## build the native C++ oracle and compare it with the Wasm output (envelope set on Linux GCC + glibc)
 	python3 scripts/build.py native && python3 tests/native_parity.py
@@ -139,7 +139,7 @@ e2e: docs ## pack + install in a clean consumer, render every engine, drive the 
 	@rm -rf $(E2E) output/e2e && mkdir -p $(E2E)/consumer output/e2e
 	bun pm pack --quiet --destination $(E2E) >/dev/null
 	cd $(E2E)/consumer && printf '{"private":true,"type":"module"}\n' >package.json && \
-	  bun add --silent $$(ls ../defuss-drum-machine-*.tgz)
+	  bun add --silent $$(ls ../defuss-drum-machine-*.tgz) defuss-audio-processors@0.2.1
 	cp tests/e2e/consumer.mjs $(E2E)/consumer/ && node $(E2E)/consumer/consumer.mjs $(CURDIR)/output/e2e
 	cd $(E2E)/consumer/node_modules/defuss-drum-machine && \
 	  for t in tests/browser.py tests/tapping/browser.py; do \

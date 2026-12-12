@@ -13,6 +13,10 @@ import {
   quantizeKicks,
   refineCountIn,
 } from "defuss-drum-machine/tapping";
+// the defuss-audio-processors producers, through that package (the optional peer the consumer installs)
+import { defineProcessor } from "defuss-audio-processors";
+import { dm808Spec, dm909Spec } from "defuss-drum-machine/dap";
+import { figures909 } from "defuss-drum-machine/dap/ui";
 
 const out = process.argv[2];
 if (!out) throw new Error("usage: node consumer.mjs <output-dir>");
@@ -83,7 +87,18 @@ try {
   assert.equal(drums808.saveRam().length, 4096);
 } finally { drums808.close(); }
 
+// each machine as a DAP producer: a General MIDI note's trigger strikes at its frame, through the host's runtime
+const dap = {};
+for (const spec of [dm909Spec, dm808Spec]) {
+  const [{ param, value }] = spec.midi([0x99, 36, 100]).slice(-1);
+  const [left] = await defineProcessor(spec).render({ sampleRate: rate, frames: rate / 4, events: [{ frame: 2400, param, value }] });
+  assert(peak(left.subarray(0, 2400)) < 1e-3 && peak(left) > .02, `${spec.name} ${peak(left)}`);
+  dap[spec.name] = { param, peak: peak(left) };
+}
+assert(figures909("v").includes('data-event="kick"'));
+
 const summary = {
+  dap,
   dm808: {frames: pcm808.length / 2, peak:peak(pcm808), sha256:sha256(pcm808)},
   at: new Date().toISOString(),
   package: `defuss-drum-machine@${version}`,

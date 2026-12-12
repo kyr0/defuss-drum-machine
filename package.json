@@ -1,6 +1,6 @@
 {
   "name": "defuss-drum-machine",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "DM-808 and DM-909 drum machine circuit emulation in WebAssembly, with live and offline rendering and calibrated microphone tap composition",
   "type": "module",
   "packageManager": "bun@1.4.3",
@@ -27,7 +27,16 @@
     "./dm808": {
       "types": "./dist/dm808.d.ts",
       "import": "./dist/dm808.js"
-    }
+    },
+    "./dap": {
+      "types": "./dist/dap.d.ts",
+      "import": "./dist/dap.js"
+    },
+    "./dap/ui": {
+      "types": "./dist/dap-ui.d.ts",
+      "import": "./dist/dap-ui.js"
+    },
+    "./dap/ui.css": "./src/dap-ui.css"
   },
   "files": [
     "dist",
@@ -65,7 +74,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-ui.mjs demo",
-    "build:wasm": "python3 scripts/build.py simd scalar parallel && python3 scripts/build-tap.py && python3 firmware/dm808/build.py && python3 scripts/build-808.py",
+    "build:wasm": "python3 scripts/build.py simd scalar parallel dap && python3 scripts/build-tap.py && python3 firmware/dm808/build.py && python3 scripts/build-808.py simd scalar dap",
     "test": "node --test tests/*.test.mjs && python3 tests/disassemble808_test.py",
     "bench": "node scripts/bench.mjs",
     "demo": "node scripts/serve.mjs",
@@ -76,6 +85,15 @@
     "typescript": "5.9.3",
     "defuss-morph": "0.3.1",
     "defuss-query": "0.2.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "defuss-audio-processors": "0.2.1"
+  },
+  "peerDependencies": {
+    "defuss-audio-processors": ">=0.2.1 <1"
+  },
+  "peerDependenciesMeta": {
+    "defuss-audio-processors": {
+      "optional": true
+    }
   }
 }
