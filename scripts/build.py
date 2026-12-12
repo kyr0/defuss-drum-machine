@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the native oracle or the three WebAssembly reactors from the included C++ and netlists."""
+"""Build the native oracle, the three WebAssembly reactors or the defuss-audio-processors module (dap) from the included
+C++ and netlists."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,8 +20,8 @@ parser.add_argument("--cpu-profile", action="store_true", help="build a SIMD dia
 args = parser.parse_args()
 if args.cpu_profile and args.targets != ["simd"]:
     parser.error("--cpu-profile requires the simd target")
-if any(t not in ("native", "simd", "scalar", "parallel") for t in args.targets):
-    parser.error("targets: native, scalar, simd, parallel")
+if any(t not in ("native", "simd", "scalar", "parallel", "dap") for t in args.targets):
+    parser.error("targets: native, scalar, simd, parallel, dap")
 VENDOR = Path("vendor/lemus")
 CORE = VENDOR / "tr909/core"
 GENERATED = Path("build/include/tr909/netlists.h")
@@ -39,13 +40,15 @@ if not GENERATED.exists() or GENERATED.read_text() != text:
     temporary_header = GENERATED.with_suffix(f".{os.getpid()}.tmp")
     temporary_header.write_text(text)
     temporary_header.replace(GENERATED)
-sources = sorted(CORE.glob("*.cpp")) + sorted((CORE / "upd7810").glob("*.cpp"))
-sources.append(Path("native/engine.cpp"))
-headers = [GENERATED, *CORE.rglob("*.h"), *Path("native").glob("*.h"), Path(__file__)]
+core = sorted(CORE.glob("*.cpp")) + sorted((CORE / "upd7810").glob("*.cpp"))
+headers = [GENERATED, *CORE.rglob("*.h"), *Path("native").glob("*.h"), Path("native/engine.cpp"), Path(__file__)]
 stamp = max(f.stat().st_mtime for f in headers)
 for target in args.targets:
     build = Path("build") / target
     build.mkdir(parents=True, exist_ok=True)
+    # The DAP module wraps the engine in dap909.cpp (which includes engine.cpp) and defines the WASI functions the C++
+    # runtime links in dap_wasi.c, so it imports nothing (native/dap909.cpp). VERIFIED: tests/dap.test.mjs.
+    sources = core + ([Path("native/dap909.cpp"), Path("native/dap_wasi.c")] if target == "dap" else [Path("native/engine.cpp")])
     flags = ["-std=c++17", "-O3", "-DNDEBUG", "-ffp-contract=off", "-Inative", "-Ivendor/lemus", "-Ibuild/include"]
     if target == "native":
         cxx = os.environ.get("CXX", "c++")
@@ -61,11 +64,12 @@ for target in args.targets:
             flags += ["-pthread", "-DDEFUSS_PARALLEL"]
     def compile_one(source):
         profile = args.cpu_profile and source.name == "engine.cpp"
-        obj = build / (source.stem + (".profile.o" if profile else ".o"))
+        obj = build / (source.stem + source.suffix.replace(".", "-") + (".profile.o" if profile else ".o"))
         local_flags = ["-DDEFUSS_PROFILE_CPU_ONLY"] if profile else []
         if not obj.exists() or obj.stat().st_mtime < max(source.stat().st_mtime, stamp):
             part = obj.with_suffix(f".{os.getpid()}.tmp")
-            subprocess.run([cxx, *flags, *local_flags, "-c", str(source), "-o", str(part)], check=True)
+            language = ["-x", "c", "-std=c11"] if source.suffix == ".c" else []
+            subprocess.run([cxx, *flags, *local_flags, *language, "-c", str(source), "-o", str(part)], check=True)
             part.replace(obj)
         return str(obj)
     with ThreadPoolExecutor(max_workers=int(os.environ.get("JOBS", "4"))) as pool:
@@ -76,7 +80,10 @@ for target in args.targets:
     else:
         output = (Path("build/cpu-profile") if args.cpu_profile else Path("engines")) / ("dm909-" + target + ".wasm")
         output.parent.mkdir(exist_ok=True)
-        link = ["-mexec-model=reactor", "-lunwind", "-Wl,--strip-all,--gc-sections,-z,stack-size=1048576",
+        # The DAP module has no WASI start: dap_init runs the constructors. Its memory never grows after dap_init, so a
+        # host's views of its buffers stay valid (the host's contract); the 32 MiB it starts with hold the engine.
+        model = ["-nostartfiles", "-Wl,--no-entry"] if target == "dap" else ["-mexec-model=reactor"]
+        link = [*model, "-lunwind", "-Wl,--strip-all,--gc-sections,-z,stack-size=1048576",
                 "-Wl,--initial-memory=33554432,--max-memory=134217728"]
     if target == "parallel":
         link += ["-Wl,--import-memory,--export-memory,--export=wasi_thread_start"]

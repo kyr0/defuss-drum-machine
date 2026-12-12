@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the DM-808 board from its pinned circuit netlists, CPU and C interface."""
+"""Build the DM-808 board from its pinned circuit netlists, CPU and C interface, or as a defuss-audio-processors module
+(dap)."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -79,26 +80,34 @@ def build(target, llvm_only):
         if not Path(cxx).is_file():
             sys.exit("Run make toolchain or set WASI_SDK_PATH to WASI SDK 34")
         flags += ["--target=wasm32-wasip1", "-fwasm-exceptions", "-flto",
-                  "-I" + str(GLUE / "wasm"), "-msimd128" if target == "simd" else "-mno-simd128"]
-        link = ["-mexec-model=reactor", "-lunwind", "-Wl,--strip-all,--gc-sections,-z,stack-size=1048576",
+                  "-I" + str(GLUE / "wasm"), "-mno-simd128" if target == "scalar" else "-msimd128"]
+        # The DAP module has no WASI start: dap_init runs the constructors (native/dm808/dap.cpp). Its memory never
+        # grows after dap_init, so a host's views of its buffers stay valid; the 32 MiB it starts with hold the board.
+        model = ["-nostartfiles", "-Wl,--no-entry"] if target == "dap" else ["-mexec-model=reactor"]
+        link = [*model, "-lunwind", "-Wl,--strip-all,--gc-sections,-z,stack-size=1048576",
                 "-Wl,--initial-memory=33554432,--max-memory=134217728"]
         dest = Path("engines") / f"dm808-{target}.wasm"
 
-    inputs = sorted(CORE.glob("*.h")) + sorted(GLUE.rglob("*.h")) + [GENERATED, Path(__file__)]
+    inputs = sorted(CORE.glob("*.h")) + sorted(GLUE.rglob("*.h")) + [GENERATED, GLUE / "engine.cpp", Path(__file__)]
     compiler = subprocess.check_output([cxx, "--version"])
     signature = sha256(compiler + repr(flags).encode() + b"".join(p.read_bytes() for p in inputs)).hexdigest()
     marker = objdir / "flags"
     write_if_changed(marker, signature.encode())
-    sources = sorted(CORE.glob("*.cpp")) + [GLUE / "engine.cpp"]
+    # the DAP module wraps the engine in dap.cpp (which includes engine.cpp) and defines the WASI functions the C++
+    # runtime links in native/dap_wasi.c, so it imports nothing (VERIFIED: tests/dap.test.mjs)
+    glue = [GLUE / "dap.cpp", Path("native/dap_wasi.c")] if target == "dap" else [GLUE / "engine.cpp"]
+    sources = sorted(CORE.glob("*.cpp")) + glue
 
     def compile_one(source):
-        obj = objdir / (source.stem + ".o")
+        obj = objdir / (source.stem + source.suffix.replace(".", "-") + ".o")
         if not obj.exists() or obj.stat().st_mtime_ns < max(source.stat().st_mtime_ns, marker.stat().st_mtime_ns):
             extra = ["-fno-builtin-memcpy", "-fno-builtin-memmove"] if source.stem == "circuit" else []
             # oversampler.cpp uses standard algorithms exposed transitively by libstdc++.
             if source.stem == "oversampler":
                 extra += ["-include", "algorithm"]
             tmp = obj.with_suffix(f".{os.getpid()}.tmp")
+            if source.suffix == ".c":
+                extra += ["-x", "c", "-std=c11"]
             subprocess.run([cxx, *flags, *extra, "-c", source, "-o", tmp], check=True)
             tmp.replace(obj)
         return obj
@@ -115,7 +124,7 @@ def build(target, llvm_only):
             sys.exit("Run make toolchain or set WASM_OPT")
         features = ["bulk-memory", "bulk-memory-opt", "nontrapping-float-to-int", "mutable-globals",
                     "sign-ext", "exception-handling", "reference-types", "multivalue"]
-        if target == "simd":
+        if target != "scalar":
             features.append("simd")
         optimized = tmp.with_suffix(".opt.wasm")
         subprocess.run([opt, "-O3", *["--enable-" + f for f in features], tmp, "-o", optimized], check=True)
@@ -130,8 +139,8 @@ if __name__ == "__main__":
     p.add_argument("targets", nargs="*", default=["simd", "scalar"])
     p.add_argument("--llvm-only", action="store_true", help="skip Binaryen's final -O3 pass")
     a = p.parse_args()
-    if any(t not in ("simd", "scalar", "native") for t in a.targets):
-        p.error("supported targets: simd, scalar, native")
+    if any(t not in ("simd", "scalar", "native", "dap") for t in a.targets):
+        p.error("supported targets: simd, scalar, native, dap")
     prepare_port()
     embed_netlists()
     for target in a.targets:

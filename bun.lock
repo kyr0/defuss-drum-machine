@@ -5,11 +5,18 @@
     "": {
       "name": "defuss-drum-machine",
       "devDependencies": {
+        "defuss-audio-processors": "0.2.1",
         "defuss-morph": "0.3.1",
         "defuss-query": "0.2.1",
         "esbuild": "0.28.2",
         "typescript": "5.9.3",
       },
+      "peerDependencies": {
+        "defuss-audio-processors": ">=0.2.1 <1",
+      },
+      "optionalPeers": [
+        "defuss-audio-processors",
+      ],
     },
   },
   "packages": {
@@ -64,6 +71,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.2", "", { "os": "win32", "cpu": "ia32" }, "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+
+    "defuss-audio-processors": ["defuss-audio-processors@0.2.1", "", { "peerDependencies": { "defuss": "3.4.9", "defuss-dson": "1.5.1", "defuss-query": "0.2.0", "defuss-shadcn": "0.10.2", "defuss-storage": "0.4.1", "defuss-store": "0.1.0" }, "optionalPeers": ["defuss", "defuss-dson", "defuss-query", "defuss-shadcn", "defuss-storage", "defuss-store"] }, "sha512-dwaPEdAh+WMFBha7dIfYiCFUTyNJuWdoSKUh/z+tfVoVQQM5FHSzGbG5ko9y4mobWoYHvWoBW78lUI7fCNXsxQ=="],
 
     "defuss-morph": ["defuss-morph@0.3.1", "", {}, "sha512-GMvAEyIBV2HsjSNzOxLd8fVQbqZx8sQXzgPiSWtinxO0Nol1Goz8w5gDZ35TjosjIMR804D9coJBntW2y8ubSQ=="],
 

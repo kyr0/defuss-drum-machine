@@ -1975,7 +1975,7 @@ var df$ = createDf$(dist_exports);
 var dist_default = df$;
 
 // package.json
-var version = "0.3.0";
+var version = "0.4.0";
 
 // demo/main.tsx
 import { LiveDrumMachine } from "../dist/live.js";

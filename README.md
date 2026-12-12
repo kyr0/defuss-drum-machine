@@ -149,6 +149,28 @@ try {
 
 `saveRam()` returns an owned 8 KiB copy. Pass that copy as `ram` on a later open to restore pattern/track memory. It takes precedence over factory initialization. Live panel reads and RAM reads return promises. The audio interface exposes the master L/R mix. Individual MULTI OUT jacks, MIDI OUT, tape and cartridge I/O have no host binding.
 
+## defuss-audio-processors producers
+
+`defuss-drum-machine/dap` describes both machines as [defuss-audio-processors](https://github.com/kyr0/defuss-audio-processors) producers: `dm909Spec` and `dm808Spec`, each with its own Wasm build (`engines/dm909-dap.wasm`, `engines/dm808-dap.wasm`). That host's `defineProcessor` turns a spec into a processor that renders offline and plays live. defuss-audio-processors is an optional peer (0.2.1 or later, below 1): install it beside this package to use the entry. The entry itself imports nothing of it, so the host's one copy runs it.
+
+```js
+import { defineProcessor } from "defuss-audio-processors";
+import { dm909Spec } from "defuss-drum-machine/dap";
+
+const dm909 = defineProcessor(dm909Spec);
+const [left, right] = await dm909.render({ sampleRate: 48000, frames: 24000, events: [{ frame: 0, param: "kick", value: 127 }] });
+```
+
+| Parameters | Values |
+| --- | --- |
+| One trigger per instrument (`kick`, `snare` and the rest on the 909; `bd`, `sd` and the rest on the 808) | A MIDI velocity: 1 to 127 strikes the instrument at its frame, 0 does nothing |
+| The 808's selector switches `lc`, `mc`, `hc`, `cl`, `ma` | 0 or 1: the toms, rim shot and clap play congas, claves and maracas |
+| The voice board's knobs | 0 to 1, starting at the hardware's settings |
+
+Each spec's `midi` maps a General MIDI drum note-on (any channel) to its trigger, as the machines' own MIDI modes do (`GM909`, `GM808`); an 808 conga, clave or maracas note sets its selector first. The 808 accents a hit from velocity 101 up. `defuss-drum-machine/dap/ui` gives each machine's face for a host view as markup (`figures909`, `figures808`): its voice strips with their knobs, and pads that strike the instruments. Its styles are `defuss-drum-machine/dap/ui.css`.
+
+These builds carry no firmware: the host sequences them, and the board plays what its triggers strike. The 909 plays its hi-hats and cymbals only from the original sample ROMs, which these builds do not load, so those four instruments stay silent; its seven analog voices sound. VERIFIED: `tests/dap.test.mjs` renders both through defuss-audio-processors 0.2.1, checks that neither module imports anything and that neither grows its memory while it plays and resets, and checks the MIDI maps; `tests/dap-ui.test.mjs` finds one control per parameter on each face; the packed consumer plays a General MIDI kick on both.
+
 ## Wasm execution modes
 
 | `variant` | Execution |

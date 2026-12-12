@@ -20,11 +20,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:pump comment; ARCH.md:Why this design learn=none: claim narrowed to evidence
 2026-12-05T23:13:11Z s=c681ae8c FINDING docs/app.js:mixRecordings comment learn=none: comment-only change
 2026-12-05T23:20:32Z s=c681ae8c FINDING docs/patterns.js:K3 comment learn=none: comment fix
-2026-12-06T12:19:08Z s=c681ae8c FINDING docs/app.js:placeTap learn=test: additive recording is asserted (the step set before stays)
-2026-12-06T12:19:08Z s=c681ae8c FINDING docs/app.js:Space listener|pause() learn=test: tests/docs/browser.py checks Pause label, delay readout, Space with a focused step key and select, and resume on the next step
-2026-12-06T12:19:08Z s=c681ae8c FINDING engines/*.wasm learn=memory: CLI_GIST VERIFIED[wasm@macOS]; VERIFICATION.md documents the rebuild result
-2026-12-06T12:19:08Z s=c681ae8c FINDING vendor/lemus/ learn=memory: CLI_GIST VERIFIED[vendor]; needs the network, so it is a make target, not a gate rule
-2026-12-06T12:19:08Z s=c681ae8c FINDING .vae/checks/neutral_names.py learn=verifier: names.neutral rule in .vae/VERIFY.py
 2026-12-06T12:19:08Z s=c681ae8c FINDING .vae/VERIFY.py:CONFIG.package learn=verifier: CONFIG['package'] with a WHY comment
 2026-12-06T12:19:08Z s=c681ae8c FINDING src/wasm.ts|scripts/build.py|.env.example learn=none: requested rename at 0.2.0; no compatibility alias kept (YAGNI)
 2026-12-06T12:19:08Z s=c681ae8c FINDING tests/docs/browser.py:at() learn=none: test-authoring error
@@ -106,3 +101,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.tsx:Dial, ControlSelect + docs/dm808/panel.css (.rotary, .dial-cap) learn=test: tests/docs/dm808.py drags the mode knob, asserts the tempo face's box is unchanged while turning, types tempo, fine and a voice value into readouts, checks the 
 2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.css:.knob .knob-value learn=test: tests/docs/dm808.py double-clicks the tempo, fine and voice readouts, which needs a visible box.
 2026-12-10T17:53:40Z s=09e1170d FINDING docs/dm808/panel.css:@media(max-width:760px) .voice-strip rows learn=none: visual layout checked by screenshots; a pixel assertion would pin one browser's font metrics
+2026-12-12T05:27:25Z s=7c46fd42 FAIL tests.e2e.1
+2026-12-12T05:29:59Z s=7c46fd42 DONE fp=a6e63b6f1159 cov=80.8% paths=ARCH.md,Makefile,README.md,bun.lock(+13)
+2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp:dap_set, native/dm808/dap.cpp:dap_set learn=test: tests/dap.test.mjs: writing a spec's defaults renders the untouched module's samples
+2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp (knobValue, dapRate) learn=none: dead state; lint does not check C++ for unread globals
+2026-12-12T05:29:59Z s=7c46fd42 FINDING native/dap909.cpp, native/dm808/dap.cpp (kDapBlock) learn=test: static_assert(kDapBlock <= ...) in both adapters fails the build
